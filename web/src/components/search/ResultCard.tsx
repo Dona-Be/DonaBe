@@ -11,6 +11,20 @@ function openNeedsText(count: number): string {
   return `${String(count)} necessidades abertas`;
 }
 
+// Only best_match scores the institutions and explains the score.
+function MatchDetails({ score, reasons }: Readonly<{ score: number; reasons: string[] }>) {
+  return (
+    <div className="rounded-lg bg-slate-100 p-4">
+      <p className="font-bold">{score} pontos</p>
+      <ul aria-label="Motivos da pontuação" className="list-disc pl-5 text-slate-700">
+        {reasons.map((reason) => (
+          <li key={reason}>{reason}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ResultCard({ result }: Readonly<{ result: SearchResult }>) {
   const name = result.trade_name ?? result.legal_name;
 
@@ -45,6 +59,9 @@ export function ResultCard({ result }: Readonly<{ result: SearchResult }>) {
           </ul>
         )}
         <p className="font-semibold">{openNeedsText(result.open_needs_count)}</p>
+        {result.score !== null && (
+          <MatchDetails score={result.score} reasons={result.match_reasons} />
+        )}
       </article>
     </li>
   );

@@ -1,5 +1,22 @@
 import { useEffect, useId, useState } from "react";
-import { MAX_SEARCH_RADIUS_KM, MIN_SEARCH_RADIUS_KM, type SearchFilters } from "../../api/search";
+import {
+  MAX_SEARCH_RADIUS_KM,
+  MIN_SEARCH_RADIUS_KM,
+  searchStrategies,
+  type SearchFilters,
+  type SearchStrategy,
+} from "../../api/search";
+
+const strategyLabels: Record<SearchStrategy, string> = {
+  nearest: "Mais próximas",
+  best_match: "Melhor match",
+  cause_text: "Por causa ou nome",
+};
+
+const STRATEGY_OPTION_CLASS =
+  "cursor-pointer rounded-full border border-slate-500 px-4 py-2 has-checked:border-sky-700 " +
+  "has-checked:bg-sky-100 has-checked:font-bold has-focus-visible:outline-2 " +
+  "has-focus-visible:outline-sky-700";
 
 // Dragging the slider passes many values; only the one it rests on is searched.
 const RADIUS_COMMIT_DELAY_MS = 400;
@@ -52,6 +69,36 @@ function RadiusField({ value, onCommit }: Readonly<RadiusFieldProps>) {
   );
 }
 
+interface StrategyFieldProps {
+  value: SearchStrategy;
+  onChange: (strategy: SearchStrategy) => void;
+}
+
+function StrategyField({ value, onChange }: Readonly<StrategyFieldProps>) {
+  return (
+    <fieldset>
+      <legend className="mb-2 font-bold">Forma de busca</legend>
+      <div className="flex flex-wrap gap-2">
+        {searchStrategies.map((strategy) => (
+          <label key={strategy} className={STRATEGY_OPTION_CLASS}>
+            <input
+              type="radio"
+              name="strategy"
+              value={strategy}
+              checked={strategy === value}
+              onChange={() => {
+                onChange(strategy);
+              }}
+              className="sr-only"
+            />
+            {strategyLabels[strategy]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 interface SearchFormProps {
   filters: SearchFilters;
   onChange: (filters: SearchFilters) => void;
@@ -62,8 +109,14 @@ export function SearchForm({ filters, onChange }: Readonly<SearchFormProps>) {
     <div
       role="search"
       aria-label="Filtros da busca"
-      className="rounded border border-slate-200 bg-white p-6"
+      className="space-y-6 rounded border border-slate-200 bg-white p-6"
     >
+      <StrategyField
+        value={filters.strategy}
+        onChange={(strategy) => {
+          onChange({ ...filters, strategy });
+        }}
+      />
       <RadiusField
         value={filters.maxDistanceKm}
         onCommit={(maxDistanceKm) => {

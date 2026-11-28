@@ -9,7 +9,12 @@ export const DEFAULT_SEARCH_RADIUS_KM = 10;
 // The API answers 20 institutions per page.
 export const SEARCH_PAGE_SIZE = 20;
 
+export const searchStrategies = ["nearest", "best_match", "cause_text"] as const;
+export type SearchStrategy = (typeof searchStrategies)[number];
+export const DEFAULT_SEARCH_STRATEGY: SearchStrategy = "nearest";
+
 export interface SearchFilters {
+  strategy: SearchStrategy;
   maxDistanceKm: number;
 }
 
@@ -32,13 +37,23 @@ function radiusFrom(text: string | null): number {
   return valid ? km : DEFAULT_SEARCH_RADIUS_KM;
 }
 
+function strategyFrom(text: string | null): SearchStrategy {
+  return searchStrategies.find((strategy) => strategy === text) ?? DEFAULT_SEARCH_STRATEGY;
+}
+
 // The page keeps the filters in its URL with the names of the API, so both share these two.
 export function filtersFrom(params: URLSearchParams): SearchFilters {
-  return { maxDistanceKm: radiusFrom(params.get("max_distance_km")) };
+  return {
+    strategy: strategyFrom(params.get("strategy")),
+    maxDistanceKm: radiusFrom(params.get("max_distance_km")),
+  };
 }
 
 export function searchParamsOf(filters: SearchFilters): URLSearchParams {
-  return new URLSearchParams({ max_distance_km: String(filters.maxDistanceKm) });
+  return new URLSearchParams({
+    strategy: filters.strategy,
+    max_distance_km: String(filters.maxDistanceKm),
+  });
 }
 
 export function searchInstitutions(query: string, page: number): Promise<SearchResult[]> {

@@ -17,8 +17,12 @@ const RESULT = {
   open_needs_count: 3,
 };
 
-function search(km = 10): string {
-  return `GET /api/institutions/search?max_distance_km=${String(km)}&page=1`;
+function search(km = 10, strategy = "nearest"): string {
+  return `GET /api/institutions/search?strategy=${strategy}&max_distance_km=${String(km)}&page=1`;
+}
+
+function strategy(name: string): HTMLInputElement {
+  return screen.getByRole("radio", { name });
 }
 
 function names(): string[] {
@@ -129,6 +133,66 @@ describe("InstitutionSearch", () => {
 
     expect(await screen.findByRole("heading", { name: "Amigos dos Animais" })).toBeTruthy();
     expect(slider().value).toBe("10");
+  });
+
+  it("searches the best match and explains the score", async () => {
+    const reasons = ["Fica a até 2 km de você", "Atende sua causa: Animais"];
+    const fetchMock = mockFetch({
+      ...DONOR_SESSION,
+      [search()]: { body: [RESULT] },
+      [search(10, "best_match")]: {
+        body: [{ ...RESULT, score: 45, match_reasons: reasons }],
+      },
+    });
+    const user = renderApp("/buscar");
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+    expect(strategy("Mais próximas").checked).toBe(true);
+    expect(screen.queryByText(/pontos$/)).toBeNull();
+
+    await user.click(strategy("Melhor match"));
+
+    expect(await screen.findByText("45 pontos")).toBeTruthy();
+    const listed = within(screen.getByRole("list", { name: "Motivos da pontuação" }));
+    expect(listed.getAllByRole("listitem").map((reason) => reason.textContent)).toEqual(reasons);
+    expect(strategy("Melhor match").checked).toBe(true);
+    expect(requestsMade(fetchMock)).toContain(search(10, "best_match"));
+  });
+
+  it("keeps the radius when the strategy changes", async () => {
+    const fetchMock = mockFetch({
+      ...DONOR_SESSION,
+      [search(3)]: { body: [RESULT] },
+      [search(3, "cause_text")]: { body: [{ ...RESULT, trade_name: "Por Causa" }] },
+    });
+    const user = renderApp("/buscar?max_distance_km=3");
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+
+    await user.click(strategy("Por causa ou nome"));
+
+    expect(await screen.findByRole("heading", { name: "Por Causa" })).toBeTruthy();
+    expect(slider().value).toBe("3");
+    expect(requestsMade(fetchMock)).toContain(search(3, "cause_text"));
+  });
+
+  it("reads the strategy from the address", async () => {
+    mockFetch({
+      ...DONOR_SESSION,
+      [search(10, "best_match")]: { body: [{ ...RESULT, score: 20, match_reasons: [] }] },
+    });
+
+    renderApp("/buscar?strategy=best_match");
+
+    expect(await screen.findByText("20 pontos")).toBeTruthy();
+    expect(strategy("Melhor match").checked).toBe(true);
+  });
+
+  it("ignores an unknown strategy in the address", async () => {
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: [RESULT] } });
+
+    renderApp("/buscar?strategy=unknown");
+
+    expect(await screen.findByRole("heading", { name: "Amigos dos Animais" })).toBeTruthy();
+    expect(strategy("Mais próximas").checked).toBe(true);
   });
 
   it("shows that it is loading and then that nothing was found", async () => {
