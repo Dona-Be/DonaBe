@@ -2,15 +2,18 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from src.domain.enums import NeedStatus
 from tests.api.helpers import INSTITUTION_NAME, INSTITUTION_PHONE
 from tests.models.helpers import new_institution, save_need
 
-
-def institution_contact(institution_id: int) -> str:
-    return f"/api/institutions/{institution_id}/contact"
+NEED_NOT_FOUND = {"detail": "Necessidade não encontrada."}
 
 
-def test_a_donor_gets_the_institution_contact(
+def institution_contact(institution_id: int, need_id: int = 1) -> str:
+    return f"/api/institutions/{institution_id}/contact?need_id={need_id}"
+
+
+def test_a_donor_gets_the_institution_contact_citing_the_need(
     donor_client: TestClient, db_session: Session
 ) -> None:
     need = save_need(db_session)
@@ -18,14 +21,14 @@ def test_a_donor_gets_the_institution_contact(
     need.institution.manager.name = "Ana"
     db_session.commit()
 
-    response = donor_client.get(institution_contact(need.institution_id))
+    response = donor_client.get(institution_contact(need.institution_id, need.id))
 
     assert response.status_code == 200
     assert response.json() == {
         "recipient_name": INSTITUTION_NAME,
-        "phone": INSTITUTION_PHONE,
+        "phone": f"55{INSTITUTION_PHONE}",
         "message": (
-            "Olá, Associação Amigos dos Animais! Sou Maria e vi a página de vocês no DonaBe. "
+            "Olá, Associação Amigos dos Animais! Sou Maria e vi no DonaBe a necessidade Ração. "
             "Como posso ajudar?"
         ),
     }
@@ -38,28 +41,10 @@ def test_the_institution_is_called_by_its_trade_name(
     need.institution.trade_name = "Amigos dos Animais"
     db_session.commit()
 
-    contact = donor_client.get(institution_contact(need.institution_id)).json()
+    contact = donor_client.get(institution_contact(need.institution_id, need.id)).json()
 
     assert contact["recipient_name"] == "Amigos dos Animais"
     assert contact["message"].startswith("Olá, Amigos dos Animais!")
-
-
-def test_the_institution_message_cites_the_need_asked_for(
-    donor_client: TestClient, db_session: Session
-) -> None:
-    need = save_need(db_session)
-    need.institution.manager.name = "Ana"
-    db_session.commit()
-
-    response = donor_client.get(
-        institution_contact(need.institution_id), params={"need_id": need.id}
-    )
-
-    assert response.status_code == 200
-    assert response.json()["message"] == (
-        "Olá, Associação Amigos dos Animais! Sou Maria e vi no DonaBe a necessidade Ração. "
-        "Como posso ajudar?"
-    )
 
 
 def test_a_need_missing_or_of_another_institution_is_not_found(
@@ -72,14 +57,26 @@ def test_a_need_missing_or_of_another_institution_is_not_found(
     db_session.commit()
 
     responses = [
-        donor_client.get(institution_contact(other.id), params={"need_id": need.id}),
-        donor_client.get(institution_contact(need.institution_id), params={"need_id": 999}),
+        donor_client.get(institution_contact(other.id, need.id)),
+        donor_client.get(institution_contact(need.institution_id, 999)),
     ]
 
     assert [response.status_code for response in responses] == [404, 404]
-    assert [response.json() for response in responses] == [
-        {"detail": "Necessidade não encontrada."}
-    ] * 2
+    assert [response.json() for response in responses] == [NEED_NOT_FOUND] * 2
+
+
+@pytest.mark.parametrize("status", [NeedStatus.FULFILLED, NeedStatus.CLOSED])
+def test_a_need_no_longer_open_is_not_found(
+    donor_client: TestClient, db_session: Session, status: NeedStatus
+) -> None:
+    need = save_need(db_session)
+    need.status = status
+    db_session.commit()
+
+    response = donor_client.get(institution_contact(need.institution_id, need.id))
+
+    assert response.status_code == 404
+    assert response.json() == NEED_NOT_FOUND
 
 
 def test_an_institution_without_phone_gives_an_empty_contact(
@@ -87,7 +84,7 @@ def test_an_institution_without_phone_gives_an_empty_contact(
 ) -> None:
     need = save_need(db_session)
 
-    response = donor_client.get(institution_contact(need.institution_id))
+    response = donor_client.get(institution_contact(need.institution_id, need.id))
 
     assert response.status_code == 200
     assert response.json()["recipient_name"] == INSTITUTION_NAME
@@ -111,19 +108,20 @@ def test_only_donors_get_an_institution_contact(manager_client: TestClient) -> N
 @pytest.mark.parametrize(
     "path",
     [
-        "/api/institutions/0/contact",
+        "/api/institutions/0/contact?need_id=1",
+        "/api/institutions/1/contact",
         "/api/institutions/1/contact?need_id=0",
         f"/api/institutions/1/contact?need_id={2**31}",
         "/api/intents/0/contact",
     ],
 )
-def test_contacts_refuse_ids_out_of_range(donor_client: TestClient, path: str) -> None:
+def test_contacts_refuse_ids_missing_or_out_of_range(donor_client: TestClient, path: str) -> None:
     response = donor_client.get(path)
 
     assert response.status_code == 422
 
 
-@pytest.mark.parametrize("path", ["/api/institutions/1/contact", "/api/intents/1/contact"])
+@pytest.mark.parametrize("path", [institution_contact(1), "/api/intents/1/contact"])
 def test_contacts_require_a_logged_in_user(client: TestClient, path: str) -> None:
     response = client.get(path)
 

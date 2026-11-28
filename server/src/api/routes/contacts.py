@@ -10,22 +10,20 @@ from src.services.contacts import Contact
 
 router = APIRouter(tags=["contacts"])
 
-PHONE_FORMAT = (
-    "The phone has the area code but not the country code, and is null if not registered."
-)
+PHONE_FORMAT = "The phone has the country and area codes, and is null if not registered."
 
 
 @router.get(
     "/institutions/{institution_id}/contact",
     response_model=PublicContact,
     summary="Read the WhatsApp contact of an institution",
-    description=f"With need_id, the message cites that need of the institution. {PHONE_FORMAT}",
+    description=f"The message cites need_id, an open need of the institution. {PHONE_FORMAT}",
 )
 def read_institution_contact(
     institution_id: DatabaseId,
     donor: CurrentDonor,
     service: ContactServiceDep,
-    need_id: Annotated[int | None, Query(ge=1, le=MAX_INTEGER)] = None,
+    need_id: Annotated[int, Query(ge=1, le=MAX_INTEGER)],
 ) -> Contact:
     return service.for_institution(donor, institution_id, need_id)
 
@@ -34,7 +32,10 @@ def read_institution_contact(
     "/intents/{intent_id}/contact",
     response_model=PublicContact,
     summary="Read the WhatsApp contact of the other side of an interest",
-    description=f"The donor gets the institution and the manager gets the donor. {PHONE_FORMAT}",
+    description=(
+        "The donor gets the institution and the manager gets the donor, whose phone is null "
+        f"once the interest is cancelled. {PHONE_FORMAT}"
+    ),
 )
 def read_intent_contact(
     intent_id: DatabaseId, user: CurrentUser, service: ContactServiceDep

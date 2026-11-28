@@ -36,7 +36,7 @@ def test_the_donor_of_an_interest_gets_the_institution_contact(
     assert response.status_code == 200
     assert response.json() == {
         "recipient_name": "Amigos dos Animais",
-        "phone": INSTITUTION_PHONE,
+        "phone": f"55{INSTITUTION_PHONE}",
         "message": (
             "Olá, Amigos dos Animais! Sou Maria e registrei no DonaBe meu interesse em doar "
             "para a necessidade Ração."
@@ -54,7 +54,7 @@ def test_the_manager_of_an_interest_gets_the_donor_contact(
     assert response.status_code == 200
     assert response.json() == {
         "recipient_name": "João",
-        "phone": DONOR_PHONE,
+        "phone": f"55{DONOR_PHONE}",
         "message": (
             "Olá, João! Aqui é Maria, da instituição Associação Amigos dos Animais. Vi no DonaBe "
             "seu interesse em doar para a necessidade Ração."
@@ -84,6 +84,26 @@ def test_the_manager_gets_an_empty_contact_when_the_donor_has_no_phone(
     assert response.json()["phone"] is None
 
 
+@pytest.mark.parametrize(
+    ("status", "phone"),
+    [
+        (status, None if status is DonationIntentStatus.CANCELLED else f"55{DONOR_PHONE}")
+        for status in DonationIntentStatus
+    ],
+)
+def test_only_a_cancelled_interest_hides_the_donor_phone(
+    manager_client: TestClient, db_session: Session, status: DonationIntentStatus, phone: str | None
+) -> None:
+    intent = interest_of_joao(db_session, DONOR_PHONE)
+    intent.status = status
+    db_session.commit()
+
+    response = manager_client.get(intent_contact(intent))
+
+    assert response.status_code == 200
+    assert response.json()["phone"] == phone
+
+
 @pytest.mark.parametrize("status", [DonationIntentStatus.RECEIVED, DonationIntentStatus.CANCELLED])
 def test_a_finished_interest_still_has_a_contact(
     donor_client: TestClient, donor: Donor, db_session: Session, status: DonationIntentStatus
@@ -95,7 +115,7 @@ def test_a_finished_interest_still_has_a_contact(
     response = donor_client.get(intent_contact(intent))
 
     assert response.status_code == 200
-    assert response.json()["phone"] == INSTITUTION_PHONE
+    assert response.json()["phone"] == f"55{INSTITUTION_PHONE}"
 
 
 def test_another_donor_cannot_get_the_contact_of_an_interest(

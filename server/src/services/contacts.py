@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from src.domain.enums import DonationIntentStatus, NeedStatus
 from src.domain.exceptions import (
     InstitutionNotFoundError,
     IntentNotFoundError,
@@ -12,9 +13,7 @@ from src.repositories.institutions import InstitutionRepository
 from src.repositories.intents import IntentRepository
 from src.repositories.needs import NeedRepository
 
-INSTITUTION_MESSAGE = (
-    "Olá, {recipient}! Sou {sender} e vi a página de vocês no DonaBe. Como posso ajudar?"
-)
+BRAZIL_CODE = "55"
 NEED_MESSAGE = (
     "Olá, {recipient}! Sou {sender} e vi no DonaBe a necessidade {need}. Como posso ajudar?"
 )
@@ -39,6 +38,10 @@ def display_name(institution: Institution) -> str:
     return institution.trade_name or institution.legal_name
 
 
+def with_country_code(phone: str | None) -> str | None:
+    return None if phone is None else BRAZIL_CODE + phone
+
+
 class ContactService:
     def __init__(
         self,
@@ -50,19 +53,18 @@ class ContactService:
         self._needs = needs
         self._intents = intents
 
-    def for_institution(self, donor: Donor, institution_id: int, need_id: int | None) -> Contact:
+    def for_institution(self, donor: Donor, institution_id: int, need_id: int) -> Contact:
         institution = self._institutions.find_by_id(institution_id)
         if institution is None:
             raise InstitutionNotFoundError()
+        need = self._needs.find_by_id(need_id)
+        if need is None or need.institution_id != institution.id:
+            raise NeedNotFoundError()
+        if need.status is not NeedStatus.OPEN:
+            raise NeedNotFoundError()
         recipient = display_name(institution)
-        if need_id is None:
-            message = INSTITUTION_MESSAGE.format(recipient=recipient, sender=donor.name)
-        else:
-            need = self._needs.find_by_id(need_id)
-            if need is None or need.institution_id != institution.id:
-                raise NeedNotFoundError()
-            message = NEED_MESSAGE.format(recipient=recipient, sender=donor.name, need=need.title)
-        return Contact(recipient, institution.phone, message)
+        message = NEED_MESSAGE.format(recipient=recipient, sender=donor.name, need=need.title)
+        return Contact(recipient, with_country_code(institution.phone), message)
 
     def for_intent(self, user: User, intent_id: int) -> Contact:
         intent = self._intents.find_by_id(intent_id)
@@ -75,7 +77,7 @@ class ContactService:
             message = DONOR_INTENT_MESSAGE.format(
                 recipient=institution_name, sender=user.name, need=need.title
             )
-            return Contact(institution_name, institution.phone, message)
+            return Contact(institution_name, with_country_code(institution.phone), message)
         if user.id == institution.manager_id:
             donor = intent.donor
             message = MANAGER_INTENT_MESSAGE.format(
@@ -84,5 +86,6 @@ class ContactService:
                 institution=institution_name,
                 need=need.title,
             )
-            return Contact(donor.name, donor.phone, message)
+            phone = None if intent.status is DonationIntentStatus.CANCELLED else donor.phone
+            return Contact(donor.name, with_country_code(phone), message)
         raise NotIntentParticipantError()
