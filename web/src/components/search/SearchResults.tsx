@@ -4,6 +4,7 @@ import { MAX_SEARCH_RADIUS_KM, type SearchFilters, type SearchResult } from "../
 import { FriendlyError, friendlyMessage } from "../../errors";
 import type { SearchState, SearchView } from "../../hooks/useInstitutionSearch";
 import { routes } from "../../routes";
+import { SecondaryButton } from "../Button";
 import { ErrorMessage } from "../ErrorMessage";
 import { ResultCard } from "./ResultCard";
 
@@ -65,8 +66,43 @@ function ResultList({
   );
 }
 
-function hasResults(state: SearchState | null): state is SearchState & { results: SearchResult[] } {
+type FoundState = SearchState & { results: SearchResult[]; hasMore: boolean };
+
+function hasResults(state: SearchState | null): state is FoundState {
   return state !== null && "results" in state && state.results.length > 0;
+}
+
+function LoadMore({ view }: Readonly<{ view: SearchView }>) {
+  return (
+    <div className="mt-4 flex flex-col items-center gap-2">
+      {view.moreError !== null && <ErrorMessage message={friendlyMessage(view.moreError)} />}
+      <SecondaryButton disabled={view.loadingMore} onClick={view.loadMore}>
+        {view.loadingMore ? "Carregando…" : "Carregar mais"}
+      </SecondaryButton>
+    </div>
+  );
+}
+
+interface FoundResultsProps {
+  state: Extract<SearchState, { results: SearchResult[] }>;
+  view: SearchView;
+  filters: SearchFilters;
+}
+
+function FoundResults({ state, view, filters }: Readonly<FoundResultsProps>) {
+  const { loading } = view;
+
+  // While new filters load, the institutions found before stay, dimmed, so the page does not jump.
+  return (
+    <div
+      aria-busy={loading}
+      className={`transition-opacity duration-200 ${loading ? "opacity-50" : ""}`}
+    >
+      <ResultList results={state.results} filters={filters} />
+      {loading && <output className="sr-only">Buscando instituições…</output>}
+      {!loading && state.hasMore && <LoadMore view={view} />}
+    </div>
+  );
 }
 
 interface SearchResultsProps {
@@ -80,15 +116,5 @@ export function SearchResults({ view, filters }: Readonly<SearchResultsProps>) {
     return <output className={`block text-slate-500 ${BOX_CLASS}`}>Buscando instituições…</output>;
   }
   if ("error" in state) return <SearchError error={state.error} />;
-
-  // While new filters load, the institutions found before stay, dimmed, so the page does not jump.
-  return (
-    <div
-      aria-busy={loading}
-      className={`transition-opacity duration-200 ${loading ? "opacity-50" : ""}`}
-    >
-      <ResultList results={state.results} filters={filters} />
-      {loading && <output className="sr-only">Buscando instituições…</output>}
-    </div>
-  );
+  return <FoundResults state={state} view={view} filters={filters} />;
 }

@@ -5,9 +5,9 @@ import { formatDistance } from "../../format";
 import { institutionTypeLabels, institutionVerdictLabels } from "../../pages/institutionLabels";
 import { routes } from "../../routes";
 
-// A check drawn by CSS, so it stays out of the text that screen readers and tests read.
+// A check drawn by CSS with an empty alternative text, so screen readers skip it.
 const CHECKED_ITEM_CLASS =
-  "relative pl-5 before:absolute before:left-0 before:font-bold before:content-['✓']";
+  "relative pl-5 before:absolute before:left-0 before:font-bold before:content-['✓'_/_'']";
 
 function openNeedsText(count: number): string {
   if (count === 0) return "Nenhuma necessidade aberta";

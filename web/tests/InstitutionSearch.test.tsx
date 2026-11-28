@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   DONOR_SESSION,
@@ -45,13 +45,32 @@ function names(): string[] {
   return list.getAllByRole("heading").map((heading) => heading.textContent);
 }
 
-// Answers the searches of the radius with the given promise, and the rest as mockFetch does.
-function answerSearch(km: number, answer: () => Promise<Response>) {
+function numbered(first: number, last: number) {
+  return Array.from({ length: last - first + 1 }, (_, index) => ({
+    ...RESULT,
+    id: first + index,
+    trade_name: `Instituição ${String(first + index)}`,
+  }));
+}
+
+function secondPage(request: string): string {
+  return request.replace("&page=1", "&page=2");
+}
+
+// Lets a late answer reach the page, to check it changed nothing.
+async function settled() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+}
+
+// Answers the request with the given promise, and the rest as mockFetch does.
+function answerRequest(request: string, answer: () => Promise<Response>) {
   const fetchMock = vi.mocked(fetch);
   const original = fetchMock.getMockImplementation();
   fetchMock.mockImplementation(async (input, options) => {
     const url = input instanceof Request ? input.url : input.toString();
-    if (url.endsWith(`max_distance_km=${String(km)}&page=1`)) return answer();
+    if (`${options?.method ?? "GET"} ${url}` === request) return answer();
     if (!original) throw new Error("mockFetch first");
     return original(input, options);
   });
@@ -327,6 +346,116 @@ describe("InstitutionSearch", () => {
     expect(nameField().value).toBe(name);
   });
 
+  it("loads 20 more institutions at a time, without repeating any", async () => {
+    const firstPage = numbered(1, 20);
+    const fetchMock = mockFetch({
+      ...DONOR_SESSION,
+      [search()]: { body: firstPage },
+      [secondPage(search())]: { body: [firstPage[19], ...numbered(21, 21)] },
+    });
+    const user = renderApp("/buscar");
+    await screen.findByRole("heading", { name: "Instituição 20" });
+
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+
+    expect(await screen.findByRole("heading", { name: "Instituição 21" })).toBeTruthy();
+    expect(names()).toHaveLength(21);
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
+    expect(requestsMade(fetchMock)).toContain(secondPage(search()));
+  });
+
+  it("keeps offering more while the pages come full", async () => {
+    mockFetch({
+      ...DONOR_SESSION,
+      [search()]: { body: numbered(1, 20) },
+      [secondPage(search())]: { body: numbered(21, 40) },
+    });
+    const user = renderApp("/buscar");
+    await screen.findByRole("heading", { name: "Instituição 20" });
+
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+
+    expect(await screen.findByRole("heading", { name: "Instituição 40" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Carregar mais" })).toBeTruthy();
+  });
+
+  it("drops a next page that arrives after the filters changed and changed back", async () => {
+    let answerSecondPage: (response: Response) => void = () => undefined;
+    const late = new Promise<Response>((resolve) => {
+      answerSecondPage = resolve;
+    });
+    mockFetch({
+      ...DONOR_SESSION,
+      [search()]: { body: numbered(1, 20) },
+      [search(10, "best_match")]: {
+        body: [{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }],
+      },
+    });
+    answerRequest(secondPage(search()), () => late);
+    const user = renderApp("/buscar");
+    await screen.findByRole("heading", { name: "Instituição 20" });
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+    expect(screen.getByRole("button", { name: "Carregando…" })).toBeTruthy();
+
+    await user.click(strategy("Melhor match"));
+    await screen.findByRole("heading", { name: "Outra Busca" });
+    await user.click(strategy("Mais próximas"));
+    await screen.findByRole("heading", { name: "Instituição 20" });
+    answerSecondPage(Response.json(numbered(21, 40)));
+    await settled();
+
+    expect(names()).toHaveLength(20);
+    expect(screen.getByRole("button", { name: "Carregar mais" })).toBeTruthy();
+  });
+
+  it("does not offer more when the page is not full", async () => {
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: numbered(1, 19) } });
+
+    renderApp("/buscar");
+
+    expect(await screen.findByRole("heading", { name: "Instituição 19" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
+  });
+
+  it("keeps the list when loading more fails", async () => {
+    mockFetch({
+      ...DONOR_SESSION,
+      [search()]: { body: numbered(1, 20) },
+      [secondPage(search())]: { status: 500, body: {} },
+    });
+    const user = renderApp("/buscar");
+    await screen.findByRole("heading", { name: "Instituição 20" });
+
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "O servidor não conseguiu concluir a operação. Tente novamente.",
+    );
+    expect(names()).toHaveLength(20);
+    expect(screen.getByRole("button", { name: "Carregar mais" })).toBeTruthy();
+  });
+
+  it("starts from the first page when a filter changes", async () => {
+    const fetchMock = mockFetch({
+      ...DONOR_SESSION,
+      [search()]: { body: numbered(1, 20) },
+      [secondPage(search())]: { body: numbered(21, 25) },
+      [search(10, "best_match")]: {
+        body: [{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }],
+      },
+    });
+    const user = renderApp("/buscar");
+    await screen.findByRole("heading", { name: "Instituição 20" });
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+    await screen.findByRole("heading", { name: "Instituição 25" });
+
+    await user.click(strategy("Melhor match"));
+
+    expect(await screen.findByRole("heading", { name: "Outra Busca" })).toBeTruthy();
+    expect(names()).toEqual(["Outra Busca"]);
+    expect(requestsMade(fetchMock)).toContain(search(10, "best_match"));
+  });
+
   it("shows that it is loading and then that nothing was found", async () => {
     mockFetch({ ...DONOR_SESSION, [search()]: { body: [] } });
 
@@ -389,7 +518,7 @@ describe("InstitutionSearch", () => {
 
   it("keeps the institutions found, dimmed, while the next search loads", async () => {
     mockFetch({ ...DONOR_SESSION, [search()]: { body: [RESULT] } });
-    answerSearch(5, () => new Promise<Response>(() => undefined));
+    answerRequest(search(5), () => new Promise<Response>(() => undefined));
     renderApp("/buscar");
     await screen.findByRole("heading", { name: "Amigos dos Animais" });
 
@@ -407,21 +536,21 @@ describe("InstitutionSearch", () => {
       answerFirst = resolve;
     });
     mockFetch({ ...DONOR_SESSION, [search(5)]: { body: [{ ...RESULT, trade_name: "Nova" }] } });
-    answerSearch(10, () => late);
+    answerRequest(search(), () => late);
     renderApp("/buscar");
     await screen.findByText("Buscando instituições…");
 
     fireEvent.change(slider(), { target: { value: "5" } });
     expect(await screen.findByRole("heading", { name: "Nova" })).toBeTruthy();
     answerFirst(Response.json([{ ...RESULT, trade_name: "Antiga" }]));
-    await late;
+    await settled();
 
     expect(names()).toEqual(["Nova"]);
   });
 
   it("shows the network error", async () => {
     mockFetch(DONOR_SESSION);
-    answerSearch(10, () => Promise.reject(new TypeError("Failed to fetch")));
+    answerRequest(search(), () => Promise.reject(new TypeError("Failed to fetch")));
 
     renderApp("/buscar");
 

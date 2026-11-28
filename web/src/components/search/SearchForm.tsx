@@ -28,11 +28,12 @@ const SEGMENT_CLASS =
   "flex-1 cursor-pointer rounded-md px-2 py-2 text-center text-sm text-slate-600 transition " +
   "duration-200 hover:text-slate-900 has-checked:bg-white has-checked:font-semibold has-checked:text-sky-900 " +
   `has-checked:shadow-sm ${FOCUS_RING_CLASS}`;
+// A checked tag shows a ✓ with an empty alternative text, so screen readers only say the cause.
 const TAG_CLASS =
   "cursor-pointer select-none rounded-full border border-slate-300 bg-white px-3 py-1 text-xs " +
   "transition-colors duration-200 " +
   "font-medium text-slate-700 hover:border-sky-500 has-checked:border-sky-700 " +
-  "has-checked:bg-sky-700 has-checked:text-white has-checked:before:content-['✓_'] " +
+  "has-checked:bg-sky-700 has-checked:text-white has-checked:before:content-['✓_'_/_''] " +
   FOCUS_RING_CLASS;
 
 // Dragging the slider passes many values; only the one it rests on is searched.
@@ -158,7 +159,7 @@ function NameField({ value, onSubmit }: Readonly<NameFieldProps>) {
           id={id}
           type="search"
           maxLength={MAX_SEARCH_TEXT_LENGTH}
-          placeholder="Ex.: lar, abrigo, saúde"
+          placeholder="Ex.: lar dos idosos"
           aria-describedby={hintId}
           value={text}
           onChange={(event) => {
