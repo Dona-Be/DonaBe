@@ -18,7 +18,7 @@ PHONE_FORMAT = (
 @router.get(
     "/institutions/{institution_id}/contact",
     response_model=PublicContact,
-    summary="Get the WhatsApp contact of an institution",
+    summary="Read the WhatsApp contact of an institution",
     description=f"With need_id, the message cites that need of the institution. {PHONE_FORMAT}",
 )
 def read_institution_contact(
@@ -33,7 +33,7 @@ def read_institution_contact(
 @router.get(
     "/intents/{intent_id}/contact",
     response_model=PublicContact,
-    summary="Get the WhatsApp contact of the other side of an interest",
+    summary="Read the WhatsApp contact of the other side of an interest",
     description=f"The donor gets the institution and the manager gets the donor. {PHONE_FORMAT}",
 )
 def read_intent_contact(
