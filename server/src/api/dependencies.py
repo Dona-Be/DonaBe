@@ -17,6 +17,7 @@ from src.repositories.needs import NeedRepository, SqlAlchemyNeedRepository
 from src.repositories.notifications import NotificationRepository, SqlAlchemyNotificationRepository
 from src.repositories.users import SqlAlchemyUserRepository, UserRepository
 from src.services.cnpj import CnpjService
+from src.services.contacts import ContactService
 from src.services.institutions import InstitutionService
 from src.services.intent_events import (
     DonorNotificationObserver,
@@ -187,3 +188,14 @@ def get_intent_service(
 
 
 IntentServiceDep = Annotated[IntentService, Depends(get_intent_service)]
+
+
+def get_contact_service(
+    institutions: Annotated[InstitutionRepository, Depends(get_institution_repository)],
+    needs: Annotated[NeedRepository, Depends(get_need_repository)],
+    intents: Annotated[IntentRepository, Depends(get_intent_repository)],
+) -> ContactService:
+    return ContactService(institutions, needs, intents)
+
+
+ContactServiceDep = Annotated[ContactService, Depends(get_contact_service)]
