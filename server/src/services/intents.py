@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import datetime
 
 from src.domain.enums import DonationIntentStatus, NeedStatus, NotificationType, Role
@@ -19,6 +20,11 @@ from src.repositories.intents import IntentRepository
 from src.repositories.needs import NeedRepository
 from src.services.intent_events import IntentEvent, IntentEventPublisher
 from src.services.intent_states import state_of
+
+NOTIFICATION_TYPE_BY_STATUS = {
+    DonationIntentStatus.DELIVERED: NotificationType.INTENT_DELIVERED,
+    DonationIntentStatus.CANCELLED: NotificationType.INTENT_CANCELLED,
+}
 
 
 class IntentService:
@@ -71,27 +77,25 @@ class IntentService:
     def contact(self, manager: Manager, intent_id: int) -> DonationIntent:
         intent = self._find_intent(intent_id)
         self._check_institution_owner(manager, intent.need.institution)
-        return self._transition(intent, "start_contact", Role.MANAGER)
+        return self._transition(intent, Role.MANAGER, state_of(intent).start_contact)
 
     def schedule(self, manager: Manager, intent_id: int, delivery_date: datetime) -> DonationIntent:
         intent = self._find_intent(intent_id)
         self._check_institution_owner(manager, intent.need.institution)
+        state = state_of(intent)
         return self._transition(
-            intent,
-            "schedule_delivery",
-            Role.MANAGER,
-            date=delivery_date,
+            intent, Role.MANAGER, lambda actor: state.schedule_delivery(actor, delivery_date)
         )
 
     def deliver(self, donor: Donor, intent_id: int) -> DonationIntent:
         intent = self._find_intent(intent_id)
         self._check_donor(donor, intent)
-        return self._transition(intent, "mark_delivered", Role.DONOR)
+        return self._transition(intent, Role.DONOR, state_of(intent).mark_delivered)
 
     def receive(self, manager: Manager, intent_id: int) -> DonationIntent:
         intent = self._find_intent(intent_id)
         self._check_institution_owner(manager, intent.need.institution)
-        return self._transition(intent, "confirm_receipt", Role.MANAGER)
+        return self._transition(intent, Role.MANAGER, state_of(intent).confirm_receipt)
 
     def cancel(self, actor: User, intent_id: int) -> DonationIntent:
         intent = self._find_intent(intent_id)
@@ -99,25 +103,16 @@ class IntentService:
             self._check_donor(actor, intent)
         else:
             self._check_institution_owner(actor, intent.need.institution)
-        return self._transition(intent, "cancel", actor.role)
+        return self._transition(intent, actor.role, state_of(intent).cancel)
 
     def _transition(
-        self,
-        intent: DonationIntent,
-        method: str,
-        actor: Role,
-        **arguments: object,
+        self, intent: DonationIntent, actor: Role, change: Callable[[Role], None]
     ) -> DonationIntent:
         previous_status = intent.status
-        state = state_of(intent)
-        getattr(state, method)(actor, **arguments)
+        change(actor)
         self._repository.save(intent)
-        notification_type = (
-            NotificationType.INTENT_CANCELLED
-            if intent.status == DonationIntentStatus.CANCELLED
-            else NotificationType.INTENT_DELIVERED
-            if intent.status == DonationIntentStatus.DELIVERED
-            else NotificationType.INTENT_STATUS_CHANGED
+        notification_type = NOTIFICATION_TYPE_BY_STATUS.get(
+            intent.status, NotificationType.INTENT_STATUS_CHANGED
         )
         self._publish(intent, notification_type, actor, previous_status)
         return intent
@@ -129,15 +124,8 @@ class IntentService:
         actor: Role,
         previous_status: DonationIntentStatus | None,
     ) -> None:
-        self._publisher.notify(
-            IntentEvent(
-                notification_type,
-                intent,
-                actor,
-                previous_status,
-                intent.status,
-            )
-        )
+        event = IntentEvent(notification_type, intent, actor, previous_status, intent.status)
+        self._publisher.notify(event)
 
     def _find_need(self, need_id: int) -> Need:
         need = self._needs.find_by_id(need_id)

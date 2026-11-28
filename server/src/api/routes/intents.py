@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, status
 
 from src.api.authentication import CurrentDonor, CurrentManager, CurrentUser
 from src.api.dependencies import IntentServiceDep
@@ -14,7 +14,7 @@ router = APIRouter(tags=["intents"])
 
 @router.post(
     "/needs/{need_id}/intents",
-    status_code=201,
+    status_code=status.HTTP_201_CREATED,
     response_model=PublicIntent,
     summary="Register interest in an open need",
 )
@@ -49,9 +49,9 @@ def list_institution_intents(
     institution_id: DatabaseId,
     manager: CurrentManager,
     service: IntentServiceDep,
-    status: Annotated[DonationIntentStatus | None, Query()] = None,
+    intent_status: Annotated[DonationIntentStatus | None, Query(alias="status")] = None,
 ) -> list[DonationIntent]:
-    return service.list_for_institution(manager, institution_id, status)
+    return service.list_for_institution(manager, institution_id, intent_status)
 
 
 @router.post(

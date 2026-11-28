@@ -48,16 +48,12 @@ class SqlAlchemyIntentRepository(IntentRepository):
         return self._session.get(DonationIntent, intent_id)
 
     def find_active(self, need_id: int, donor_id: int) -> DonationIntent | None:
-        query = (
-            select(DonationIntent)
-            .where(
-                DonationIntent.need_id == need_id,
-                DonationIntent.donor_id == donor_id,
-                DonationIntent.status.in_(ACTIVE_INTENT_STATUSES),
-            )
-            .order_by(DonationIntent.id)
+        query = select(DonationIntent).where(
+            DonationIntent.need_id == need_id,
+            DonationIntent.donor_id == donor_id,
+            DonationIntent.status.in_(ACTIVE_INTENT_STATUSES),
         )
-        return self._session.scalars(query).first()
+        return self._session.scalar(query)
 
     def list_by_donor(self, donor_id: int) -> list[DonationIntent]:
         query = select(DonationIntent).where(DonationIntent.donor_id == donor_id)
@@ -68,7 +64,7 @@ class SqlAlchemyIntentRepository(IntentRepository):
     ) -> list[DonationIntent]:
         query = (
             select(DonationIntent)
-            .join(Need, DonationIntent.need_id == Need.id)
+            .join(DonationIntent.need)
             .where(Need.institution_id == institution_id)
         )
         if status is not None:
