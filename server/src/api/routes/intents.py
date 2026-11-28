@@ -78,7 +78,7 @@ def schedule_intent(
     manager: CurrentManager,
     service: IntentServiceDep,
 ) -> DonationIntent:
-    return service.schedule(manager, intent_id, data.delivery_date())
+    return service.schedule(manager, intent_id, data.scheduled_for)
 
 
 @router.post(

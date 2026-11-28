@@ -1,33 +1,38 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasPath, AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from src.domain.enums import DonationIntentStatus
+from src.schemas.institution import MAX_DESCRIPTION_LENGTH
+from src.schemas.text import StrictText
+
+# psycopg cannot read a timestamp after the year 9999 back.
+LATEST_DELIVERY = datetime(9999, 1, 1, tzinfo=UTC)
 
 
-class NewIntent(BaseModel):
+class NewIntent(StrictText):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    message: str | None = Field(default=None, max_length=2000)
+    message: str | None = Field(default=None, max_length=MAX_DESCRIPTION_LENGTH)
+
+    @field_validator("message")
+    @classmethod
+    def blank_as_none(cls, message: str | None) -> str | None:
+        return message or None
 
 
 class ScheduleDelivery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    date: datetime | None = None
-    scheduled_for: datetime | None = None
+    scheduled_for: AwareDatetime = Field(lt=LATEST_DELIVERY)
 
-    @model_validator(mode="after")
-    def require_one_delivery_date(self) -> "ScheduleDelivery":
-        if (self.date is None) == (self.scheduled_for is None):
-            raise ValueError("Informe uma data de entrega.")
-        return self
 
-    def delivery_date(self) -> datetime:
-        value = self.date if self.date is not None else self.scheduled_for
-        if value is None:
-            raise ValueError("Informe uma data de entrega.")
-        return value
+class IntentInstitution(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    legal_name: str
+    trade_name: str | None
 
 
 class PublicIntent(BaseModel):
@@ -37,6 +42,7 @@ class PublicIntent(BaseModel):
     status: DonationIntentStatus
     message: str | None
     need_id: int
+    institution: IntentInstitution = Field(validation_alias=AliasPath("need", "institution"))
     donor_id: int
     contacted_at: datetime | None
     scheduled_for: datetime | None

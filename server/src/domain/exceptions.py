@@ -129,6 +129,11 @@ class NotIntentDonorError(DomainError):
         super().__init__("Apenas o doador desta intenção pode alterá-la.")
 
 
+class NotIntentManagerError(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Apenas o gestor da instituição pode acessar as intenções de doação dela.")
+
+
 class DonorWithoutLocationError(DomainError):
     def __init__(self) -> None:
         super().__init__("Informe seu CEP no perfil para buscar instituições perto de você.")

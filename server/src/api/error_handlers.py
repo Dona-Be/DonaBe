@@ -33,6 +33,7 @@ from src.domain.exceptions import (
     NotificationNotFoundError,
     NotInstitutionManagerError,
     NotIntentDonorError,
+    NotIntentManagerError,
     NotNeedManagerError,
     RouteNotFoundError,
     UnsupportedLegalNatureError,
@@ -48,6 +49,7 @@ INVALID_VALUES_MESSAGE = "Os dados enviados contêm valores inválidos."
 HTTP_STATUS_BY_ERROR: dict[type[Exception], int] = {
     DomainError: status.HTTP_400_BAD_REQUEST,
     NotIntentDonorError: status.HTTP_403_FORBIDDEN,
+    NotIntentManagerError: status.HTTP_403_FORBIDDEN,
     NotInstitutionManagerError: status.HTTP_403_FORBIDDEN,
     NotNeedManagerError: status.HTTP_403_FORBIDDEN,
     UserAlreadyExistsError: status.HTTP_409_CONFLICT,

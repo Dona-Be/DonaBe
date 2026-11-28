@@ -8,8 +8,8 @@ from src.domain.exceptions import (
     IntentNotFoundError,
     NeedNotFoundError,
     NeedNotOpenForIntentError,
-    NotInstitutionManagerError,
     NotIntentDonorError,
+    NotIntentManagerError,
 )
 from src.models.donation_intent import DonationIntent
 from src.models.institution import Institution
@@ -151,4 +151,4 @@ class IntentService:
 
     def _check_institution_owner(self, manager: Manager, institution: Institution) -> None:
         if institution.manager_id != manager.id:
-            raise NotInstitutionManagerError()
+            raise NotIntentManagerError()

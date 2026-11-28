@@ -150,7 +150,9 @@ def test_manager_cannot_list_another_institutions_intents(
     response = manager_client.get(f"/api/institutions/{need.institution_id}/intents")
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "Apenas o gestor da instituição pode editá-la."}
+    assert response.json() == {
+        "detail": "Apenas o gestor da instituição pode acessar as intenções de doação dela."
+    }
 
 
 def test_manager_contact_and_schedule_transitions_publish_donor_notifications(
@@ -163,7 +165,7 @@ def test_manager_contact_and_schedule_transitions_publish_donor_notifications(
     contacted = manager_client.post(f"/api/intents/{intent.id}/contact")
     scheduled = manager_client.post(
         f"/api/intents/{intent.id}/schedule",
-        json={"date": "2030-01-15T10:00:00-03:00"},
+        json={"scheduled_for": "2030-01-15T10:00:00-03:00"},
     )
 
     assert contacted.status_code == 200
