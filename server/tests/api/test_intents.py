@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -71,11 +72,12 @@ def test_a_message_with_nul_is_refused(donor_client: TestClient, db_session: Ses
     assert response.status_code == 422
 
 
-def test_a_closed_need_refuses_a_new_interest(
-    donor_client: TestClient, db_session: Session
+@pytest.mark.parametrize("status", [NeedStatus.FULFILLED, NeedStatus.CLOSED])
+def test_a_need_no_longer_open_refuses_a_new_interest(
+    donor_client: TestClient, db_session: Session, status: NeedStatus
 ) -> None:
     need = save_need(db_session)
-    need.status = NeedStatus.CLOSED
+    need.status = status
     db_session.commit()
 
     response = donor_client.post(f"/api/needs/{need.id}/intents")
