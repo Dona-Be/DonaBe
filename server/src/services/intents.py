@@ -128,7 +128,7 @@ class IntentService:
         self._publisher.notify(event)
 
     def _find_need(self, need_id: int) -> Need:
-        need = self._needs.find_by_id(need_id)
+        need = self._needs.find_for_update(need_id)
         if need is None:
             raise NeedNotFoundError()
         return need

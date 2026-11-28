@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from src.domain.enums import DonationIntentStatus, NotificationType
+from src.domain.enums import DonationIntentStatus, NeedStatus, NotificationType
 from src.models.donation_intent import DonationIntent
 from src.models.user import Donor, Manager
 from tests.models.helpers import notices, owned_need, register_intent, save_donor, save_need
@@ -90,6 +90,8 @@ def test_the_manager_confirms_the_receipt_and_the_donor_is_notified(
     assert response.json()["status"] == "received"
     assert response.json()["received_at"] is not None
     assert notices(db_session, intent.donor_id) == [(STATUS_CHANGED, CHANGED_TO.format("Recebida"))]
+    db_session.refresh(intent.need)
+    assert intent.need.status is NeedStatus.OPEN
 
 
 def test_the_donor_cancels_and_the_manager_is_notified(

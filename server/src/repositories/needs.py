@@ -13,7 +13,7 @@ class NeedRepository(ABC):
     def save(self, need: Need) -> None: ...
 
     @abstractmethod
-    def find_by_id(self, need_id: int) -> Need | None: ...
+    def find_for_update(self, need_id: int) -> Need | None: ...
 
     @abstractmethod
     def list_by_institution(self, institution_id: int, status: NeedStatus | None) -> list[Need]: ...
@@ -30,8 +30,8 @@ class SqlAlchemyNeedRepository(NeedRepository):
         self._session.add(need)
         self._session.commit()
 
-    def find_by_id(self, need_id: int) -> Need | None:
-        return self._session.get(Need, need_id)
+    def find_for_update(self, need_id: int) -> Need | None:
+        return self._session.get(Need, need_id, with_for_update=True, populate_existing=True)
 
     def list_by_institution(self, institution_id: int, status: NeedStatus | None) -> list[Need]:
         query = select(Need).where(Need.institution_id == institution_id)

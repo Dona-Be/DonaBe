@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from src.domain.enums import NeedStatus
 from tests.api.helpers import GOOGLE_CALLBACK, INSTITUTIONS, register
-from tests.models.helpers import save_need
+from tests.models.helpers import owned_need, save_need
 
 
 def test_the_manager_creates_and_edits_a_need(manager_client: TestClient) -> None:
@@ -89,3 +89,19 @@ def test_need_writes_return_not_found_for_missing_records(manager_client: TestCl
     assert missing_institution.json() == {"detail": "Instituição não encontrada."}
     assert missing_need.status_code == 404
     assert missing_need.json() == {"detail": "Necessidade não encontrada."}
+
+
+@pytest.mark.parametrize("status", [NeedStatus.FULFILLED, NeedStatus.CLOSED])
+def test_the_manager_cannot_edit_a_need_that_is_no_longer_open(
+    manager_client: TestClient, db_session: Session, status: NeedStatus
+) -> None:
+    need = owned_need(db_session)
+    need.status = status
+    db_session.commit()
+
+    response = manager_client.patch(f"/api/needs/{need.id}", json={"title": "Outro título"})
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Apenas necessidades abertas podem ser editadas."}
+    db_session.refresh(need)
+    assert need.title == "Ração"

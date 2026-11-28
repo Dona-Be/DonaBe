@@ -104,6 +104,11 @@ class NeedNotOpenError(DomainError):
         super().__init__("Apenas necessidades abertas podem mudar de status.")
 
 
+class NeedNotEditableError(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Apenas necessidades abertas podem ser editadas.")
+
+
 class InvalidSearchStrategyError(DomainError):
     def __init__(self, strategy: str) -> None:
         super().__init__(f"A estratégia de busca {strategy} não é válida.")
