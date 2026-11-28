@@ -4,6 +4,7 @@ from typing import Any
 from src.domain.enums import NeedStatus
 from src.domain.exceptions import (
     InstitutionNotFoundError,
+    NeedNotEditableError,
     NeedNotFoundError,
     NeedNotOpenError,
     NotNeedManagerError,
@@ -31,6 +32,8 @@ class NeedService:
     def update(self, manager: Manager, need_id: int, changes: dict[str, Any]) -> Need:
         need = self._find_need(need_id)
         self._check_owner(manager, need)
+        if need.status is not NeedStatus.OPEN:
+            raise NeedNotEditableError()
         for field, value in changes.items():
             setattr(need, field, value)
         self._repository.save(need)
@@ -64,7 +67,7 @@ class NeedService:
         return institution
 
     def _find_need(self, need_id: int) -> Need:
-        need = self._repository.find_by_id(need_id)
+        need = self._repository.find_for_update(need_id)
         if need is None:
             raise NeedNotFoundError()
         return need
