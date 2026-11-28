@@ -25,11 +25,12 @@ const FIELD_LABEL_CLASS = "text-sm font-semibold text-slate-700";
 const FOCUS_RING_CLASS =
   "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-sky-700";
 const SEGMENT_CLASS =
-  "flex-1 cursor-pointer rounded-md px-2 py-2 text-center text-sm text-slate-600 " +
-  "hover:text-slate-900 has-checked:bg-white has-checked:font-semibold has-checked:text-sky-900 " +
+  "flex-1 cursor-pointer rounded-md px-2 py-2 text-center text-sm text-slate-600 transition " +
+  "duration-200 hover:text-slate-900 has-checked:bg-white has-checked:font-semibold has-checked:text-sky-900 " +
   `has-checked:shadow-sm ${FOCUS_RING_CLASS}`;
 const TAG_CLASS =
   "cursor-pointer select-none rounded-full border border-slate-300 bg-white px-3 py-1 text-xs " +
+  "transition-colors duration-200 " +
   "font-medium text-slate-700 hover:border-sky-500 has-checked:border-sky-700 " +
   "has-checked:bg-sky-700 has-checked:text-white has-checked:before:content-['✓_'] " +
   FOCUS_RING_CLASS;
@@ -151,7 +152,8 @@ function NameField({ value, onSubmit }: Readonly<NameFieldProps>) {
       <label htmlFor={id} className={`mb-1 block ${FIELD_LABEL_CLASS}`}>
         Nome da instituição
       </label>
-      <div className="flex">
+      {/* One border around the field and the button, so focusing the field outlines both. */}
+      <div className="group flex h-11 overflow-hidden rounded-lg border border-slate-400 transition-colors duration-200 focus-within:border-sky-700 focus-within:ring-1 focus-within:ring-sky-700">
         <input
           id={id}
           type="search"
@@ -162,11 +164,11 @@ function NameField({ value, onSubmit }: Readonly<NameFieldProps>) {
           onChange={(event) => {
             setText(event.target.value);
           }}
-          className="h-11 min-w-0 flex-1 rounded-l-lg border border-r-0 border-slate-400 px-3 focus:border-sky-700 focus:outline-1 focus:outline-sky-700"
+          className="min-w-0 flex-1 px-3 outline-none"
         />
         <button
           type="submit"
-          className="h-11 shrink-0 rounded-r-lg bg-sky-300 px-5 font-bold text-sky-950 hover:bg-sky-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+          className="shrink-0 cursor-pointer border-l border-slate-400 bg-sky-300 px-5 font-bold text-sky-950 transition-colors duration-200 group-focus-within:border-sky-700 hover:bg-sky-400 focus-visible:ring-2 focus-visible:ring-sky-900 focus-visible:outline-none focus-visible:ring-inset"
         >
           Buscar
         </button>

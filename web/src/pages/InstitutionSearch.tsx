@@ -8,7 +8,7 @@ export function InstitutionSearch() {
   // The filters live in the URL, so going back from an institution keeps the same search.
   const [params, setParams] = useSearchParams();
   const filters = filtersFrom(params);
-  const search = useInstitutionSearch(filters);
+  const view = useInstitutionSearch(filters);
 
   function applyFilters(next: SearchFilters) {
     setParams(searchParamsOf(next), { replace: true });
@@ -21,7 +21,7 @@ export function InstitutionSearch() {
         <p className="text-slate-600">Instituições perto do CEP do seu perfil.</p>
       </header>
       <SearchForm filters={filters} onChange={applyFilters} />
-      <SearchResults search={search} filters={filters} />
+      <SearchResults view={view} filters={filters} />
     </section>
   );
 }

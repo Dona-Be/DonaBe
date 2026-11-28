@@ -38,7 +38,7 @@ function CardHeader({ result }: Readonly<{ result: SearchResult }>) {
         <h2 className="text-lg leading-snug font-bold wrap-anywhere">
           <Link
             to={`${routes.institutions}/${String(result.id)}`}
-            className="text-slate-900 hover:text-sky-800 hover:underline"
+            className="text-slate-900 transition-colors duration-200 hover:text-sky-800 hover:underline"
           >
             {result.trade_name ?? result.legal_name}
           </Link>
@@ -66,7 +66,7 @@ export function ResultCard({ result }: Readonly<{ result: SearchResult }>) {
 
   return (
     <li>
-      <article className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-sky-300">
+      <article className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition-colors duration-200 hover:border-sky-300">
         <CardHeader result={result} />
         {result.causes.length > 0 && (
           <ul aria-label="Causas atendidas" className="mt-3 flex flex-wrap gap-1.5">

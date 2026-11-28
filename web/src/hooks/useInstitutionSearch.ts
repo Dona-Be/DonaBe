@@ -10,8 +10,13 @@ import {
 
 export type SearchState = { query: string } & ({ results: SearchResult[] } | { error: unknown });
 
-// null while the search of the current filters is loading.
-export function useInstitutionSearch(filters: SearchFilters): SearchState | null {
+export interface SearchView {
+  // The state of the last search that answered, which may be of older filters while loading.
+  state: SearchState | null;
+  loading: boolean;
+}
+
+export function useInstitutionSearch(filters: SearchFilters): SearchView {
   const query = searchParamsOf(apiFiltersOf(filters)).toString();
   const [state, setState] = useState<SearchState | null>(null);
 
@@ -31,5 +36,5 @@ export function useInstitutionSearch(filters: SearchFilters): SearchState | null
   }, [query]);
 
   // A state left by older filters means the current ones are still loading.
-  return state?.query === query ? state : null;
+  return { state, loading: state?.query !== query };
 }

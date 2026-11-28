@@ -387,6 +387,20 @@ describe("InstitutionSearch", () => {
     expect(screen.queryByRole("link", { name: "Ir para o meu perfil" })).toBeNull();
   });
 
+  it("keeps the institutions found, dimmed, while the next search loads", async () => {
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: [RESULT] } });
+    answerSearch(5, () => new Promise<Response>(() => undefined));
+    renderApp("/buscar");
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+
+    fireEvent.change(slider(), { target: { value: "5" } });
+
+    expect(await screen.findByText("Buscando instituições…")).toBeTruthy();
+    expect(names()).toEqual(["Amigos dos Animais"]);
+    const list = screen.getByRole("list", { name: "Instituições encontradas" });
+    expect(list.parentElement?.getAttribute("aria-busy")).toBe("true");
+  });
+
   it("keeps the newest search when an older answer arrives late", async () => {
     let answerFirst: (response: Response) => void = () => undefined;
     const late = new Promise<Response>((resolve) => {

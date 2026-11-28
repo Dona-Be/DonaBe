@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { INVALID_DATA_MESSAGE } from "../../api/client";
 import { MAX_SEARCH_RADIUS_KM, type SearchFilters, type SearchResult } from "../../api/search";
 import { FriendlyError, friendlyMessage } from "../../errors";
-import type { SearchState } from "../../hooks/useInstitutionSearch";
+import type { SearchState, SearchView } from "../../hooks/useInstitutionSearch";
 import { routes } from "../../routes";
 import { ErrorMessage } from "../ErrorMessage";
 import { ResultCard } from "./ResultCard";
@@ -65,15 +65,30 @@ function ResultList({
   );
 }
 
+function hasResults(state: SearchState | null): state is SearchState & { results: SearchResult[] } {
+  return state !== null && "results" in state && state.results.length > 0;
+}
+
 interface SearchResultsProps {
-  search: SearchState | null;
+  view: SearchView;
   filters: SearchFilters;
 }
 
-export function SearchResults({ search, filters }: Readonly<SearchResultsProps>) {
-  if (!search) {
+export function SearchResults({ view, filters }: Readonly<SearchResultsProps>) {
+  const { state, loading } = view;
+  if (!state || (loading && !hasResults(state))) {
     return <output className={`block text-slate-500 ${BOX_CLASS}`}>Buscando instituições…</output>;
   }
-  if ("error" in search) return <SearchError error={search.error} />;
-  return <ResultList results={search.results} filters={filters} />;
+  if ("error" in state) return <SearchError error={state.error} />;
+
+  // While new filters load, the institutions found before stay, dimmed, so the page does not jump.
+  return (
+    <div
+      aria-busy={loading}
+      className={`transition-opacity duration-200 ${loading ? "opacity-50" : ""}`}
+    >
+      <ResultList results={state.results} filters={filters} />
+      {loading && <output className="sr-only">Buscando instituições…</output>}
+    </div>
+  );
 }
