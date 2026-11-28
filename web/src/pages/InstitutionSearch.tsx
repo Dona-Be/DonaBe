@@ -10,15 +10,18 @@ export function InstitutionSearch() {
   const filters = filtersFrom(params);
   const search = useInstitutionSearch(filters);
 
-  function change(next: SearchFilters) {
+  function applyFilters(next: SearchFilters) {
     setParams(searchParamsOf(next), { replace: true });
   }
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Buscar instituições</h1>
-      <SearchForm filters={filters} onChange={change} />
-      <SearchResults search={search} maxDistanceKm={filters.maxDistanceKm} />
+      <header>
+        <h1 className="text-2xl font-semibold">Buscar instituições</h1>
+        <p className="text-slate-600">Instituições perto do CEP do seu perfil.</p>
+      </header>
+      <SearchForm filters={filters} onChange={applyFilters} />
+      <SearchResults search={search} filters={filters} />
     </section>
   );
 }

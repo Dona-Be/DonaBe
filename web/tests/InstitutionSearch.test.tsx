@@ -1,8 +1,14 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DONOR, INSTITUTION, MANAGER_SESSION, mockFetch, renderApp, requestsMade } from "./helpers";
+import {
+  DONOR_SESSION,
+  INSTITUTION,
+  MANAGER_SESSION,
+  mockFetch,
+  renderApp,
+  requestsMade,
+} from "./helpers";
 
-const DONOR_SESSION = { "GET /api/profiles/me": { body: DONOR } };
 const NO_LOCATION = "Informe seu CEP no perfil para buscar instituições perto de você.";
 const RESULT = {
   id: 1,
@@ -17,8 +23,17 @@ const RESULT = {
   open_needs_count: 3,
 };
 
-function search(km = 10, strategy = "nearest"): string {
-  return `GET /api/institutions/search?strategy=${strategy}&max_distance_km=${String(km)}&page=1`;
+function search(km = 10, strategy = "nearest", filters = ""): string {
+  const query = `strategy=${strategy}&max_distance_km=${String(km)}${filters}`;
+  return `GET /api/institutions/search?${query}&page=1`;
+}
+
+function nameField(): HTMLInputElement {
+  return screen.getByRole("searchbox", { name: "Nome da instituição" });
+}
+
+function cause(name: string): HTMLInputElement {
+  return screen.getByRole("checkbox", { name });
 }
 
 function strategy(name: string): HTMLInputElement {
@@ -71,7 +86,8 @@ describe("InstitutionSearch", () => {
     expect(card.getByRole("link", { name: "Amigos dos Animais" }).getAttribute("href")).toBe(
       "/instituicoes/1",
     );
-    expect(card.getByText("Associação a 490 m de você")).toBeTruthy();
+    expect(card.getByText("Associação")).toBeTruthy();
+    expect(card.getByText("490 m")).toBeTruthy();
     expect(card.getByText("CNPJ verificado")).toBeTruthy();
     expect(card.getByText("Organização sem fins lucrativos")).toBeTruthy();
     const causes = card.getAllByRole("listitem").map((cause) => cause.textContent);
@@ -79,7 +95,7 @@ describe("InstitutionSearch", () => {
     expect(card.getByText("3 necessidades abertas")).toBeTruthy();
     expect(screen.getByText("1 necessidade aberta")).toBeTruthy();
     expect(screen.getByText("Nenhuma necessidade aberta")).toBeTruthy();
-    expect(screen.getByText("Associação a 3,2 km de você")).toBeTruthy();
+    expect(screen.getByText("3,2 km")).toBeTruthy();
     expect(screen.getByText("Provável instituição beneficente")).toBeTruthy();
     expect(slider().value).toBe("10");
     expect(screen.getByText("10 km")).toBeTruthy();
@@ -195,17 +211,147 @@ describe("InstitutionSearch", () => {
     expect(strategy("Mais próximas").checked).toBe(true);
   });
 
+  it("shows the causes and the name only in the search by cause or name", async () => {
+    mockFetch({
+      ...DONOR_SESSION,
+      [search()]: { body: [RESULT] },
+      [search(10, "cause_text")]: { body: [RESULT] },
+    });
+    const user = renderApp("/buscar");
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+    expect(screen.queryByRole("group", { name: "Causas" })).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Nome da instituição" })).toBeNull();
+
+    await user.click(strategy("Por causa ou nome"));
+
+    const group = within(screen.getByRole("group", { name: "Causas" }));
+    expect(group.getAllByRole("checkbox")).toHaveLength(10);
+    expect(nameField().value).toBe("");
+  });
+
+  it("searches the causes marked, in the order of the list", async () => {
+    const fetchMock = mockFetch({
+      ...DONOR_SESSION,
+      [search(10, "cause_text")]: { body: [RESULT] },
+      [search(10, "cause_text", "&causes=animals")]: { body: [RESULT] },
+      [search(10, "cause_text", "&causes=elderly&causes=animals")]: {
+        body: [{ ...RESULT, trade_name: "Duas Causas" }],
+      },
+    });
+    const user = renderApp("/buscar?strategy=cause_text");
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+
+    await user.click(cause("Animais"));
+    await user.click(cause("Idosos"));
+
+    expect(await screen.findByRole("heading", { name: "Duas Causas" })).toBeTruthy();
+    expect(cause("Animais").checked).toBe(true);
+    expect(requestsMade(fetchMock)).toContain(search(10, "cause_text", "&causes=animals"));
+  });
+
+  it("clears the causes marked", async () => {
+    mockFetch({
+      ...DONOR_SESSION,
+      [search(10, "cause_text", "&causes=elderly&causes=animals")]: { body: [RESULT] },
+      [search(10, "cause_text")]: { body: [{ ...RESULT, trade_name: "Sem Causas" }] },
+    });
+    const user = renderApp("/buscar?strategy=cause_text&causes=animals&causes=elderly");
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+
+    await user.click(screen.getByRole("button", { name: "Limpar causas" }));
+
+    expect(await screen.findByRole("heading", { name: "Sem Causas" })).toBeTruthy();
+    expect(cause("Animais").checked).toBe(false);
+    expect(screen.queryByRole("button", { name: "Limpar causas" })).toBeNull();
+  });
+
+  it("searches the name only when it is sent", async () => {
+    const fetchMock = mockFetch({
+      ...DONOR_SESSION,
+      [search(10, "cause_text")]: { body: [RESULT] },
+      [search(10, "cause_text", "&q=lar")]: { body: [{ ...RESULT, trade_name: "Lar" }] },
+      [search(10, "cause_text", "&q=saude")]: { body: [{ ...RESULT, trade_name: "Saúde" }] },
+    });
+    const user = renderApp("/buscar?strategy=cause_text");
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+
+    await user.type(nameField(), "lar");
+    expect(screen.getByRole("heading", { name: "Amigos dos Animais" })).toBeTruthy();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("heading", { name: "Lar" })).toBeTruthy();
+    await user.clear(nameField());
+    await user.type(nameField(), "  saude  ");
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+
+    expect(await screen.findByRole("heading", { name: "Saúde" })).toBeTruthy();
+    const searches = requestsMade(fetchMock).filter((request) => request.includes("/search"));
+    expect(searches).toEqual([
+      search(10, "cause_text"),
+      search(10, "cause_text", "&q=lar"),
+      search(10, "cause_text", "&q=saude"),
+    ]);
+  });
+
+  it("keeps the causes and the name in other strategies without sending them", async () => {
+    const chosen = "&causes=animals&q=lar";
+    const fetchMock = mockFetch({
+      ...DONOR_SESSION,
+      [search(10, "cause_text", chosen)]: { body: [RESULT] },
+      [search()]: { body: [{ ...RESULT, trade_name: "Sem Filtro" }] },
+    });
+    const user = renderApp(`/buscar?strategy=cause_text${chosen}`);
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+    expect(cause("Animais").checked).toBe(true);
+    expect(nameField().value).toBe("lar");
+
+    await user.click(strategy("Mais próximas"));
+    expect(await screen.findByRole("heading", { name: "Sem Filtro" })).toBeTruthy();
+    await user.click(strategy("Por causa ou nome"));
+
+    expect(await screen.findByRole("heading", { name: "Amigos dos Animais" })).toBeTruthy();
+    expect(cause("Animais").checked).toBe(true);
+    expect(nameField().value).toBe("lar");
+    expect(requestsMade(fetchMock)).toContain(search());
+  });
+
+  it("ignores unknown causes and cuts a long name in the address", async () => {
+    const name = "a".repeat(200);
+    mockFetch({
+      ...DONOR_SESSION,
+      [search(10, "cause_text", `&causes=animals&q=${name}`)]: { body: [RESULT] },
+    });
+
+    renderApp(`/buscar?strategy=cause_text&causes=unknown&causes=animals&q=${name}a`);
+
+    expect(await screen.findByRole("heading", { name: "Amigos dos Animais" })).toBeTruthy();
+    expect(nameField().value).toBe(name);
+  });
+
   it("shows that it is loading and then that nothing was found", async () => {
     mockFetch({ ...DONOR_SESSION, [search()]: { body: [] } });
 
     renderApp("/buscar");
 
     expect(await screen.findByText("Buscando instituições…")).toBeTruthy();
-    expect(
-      await screen.findByText(
-        "Nenhuma instituição encontrada em até 10 km. Tente aumentar a distância.",
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText("Nenhuma instituição encontrada em até 10 km.")).toBeTruthy();
+    expect(screen.getByText("Tente aumentar a distância.")).toBeTruthy();
+  });
+
+  it.each([
+    ["max_distance_km=20", 20, "nearest", "Ainda não há instituições cadastradas por perto."],
+    [
+      "strategy=cause_text",
+      10,
+      "cause_text",
+      "Tente aumentar a distância ou mudar as causas e o nome.",
+    ],
+    ["strategy=cause_text&max_distance_km=20", 20, "cause_text", "Tente mudar as causas e o nome."],
+  ])("suggests what to change when %s finds nothing", async (query, km, chosen, hint) => {
+    mockFetch({ ...DONOR_SESSION, [search(km, chosen)]: { body: [] } });
+
+    renderApp(`/buscar?${query}`);
+
+    expect(await screen.findByText(hint)).toBeTruthy();
   });
 
   it("sends a donor without location to the profile", async () => {
@@ -217,6 +363,17 @@ describe("InstitutionSearch", () => {
     expect(screen.getByRole("link", { name: "Ir para o meu perfil" }).getAttribute("href")).toBe(
       "/perfil",
     );
+  });
+
+  it("does not send to the profile when the API refuses the data", async () => {
+    mockFetch({ ...DONOR_SESSION, [search()]: { status: 422, body: { detail: [] } } });
+
+    renderApp("/buscar");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Alguns dados enviados são inválidos. Revise e tente novamente.",
+    );
+    expect(screen.queryByRole("link", { name: "Ir para o meu perfil" })).toBeNull();
   });
 
   it("shows other errors without the profile link", async () => {

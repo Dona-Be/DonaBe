@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import {
+  apiFiltersOf,
+  filtersFrom,
   searchInstitutions,
   searchParamsOf,
   type SearchFilters,
@@ -10,12 +12,13 @@ export type SearchState = { query: string } & ({ results: SearchResult[] } | { e
 
 // null while the search of the current filters is loading.
 export function useInstitutionSearch(filters: SearchFilters): SearchState | null {
-  const query = searchParamsOf(filters).toString();
+  const query = searchParamsOf(apiFiltersOf(filters)).toString();
   const [state, setState] = useState<SearchState | null>(null);
 
   useEffect(() => {
     let active = true;
-    searchInstitutions(query, 1)
+    // Rebuilt from the query, so the search runs again only when what the API gets changes.
+    searchInstitutions(filtersFrom(new URLSearchParams(query)), 1)
       .then((results) => {
         if (active) setState({ query, results });
       })

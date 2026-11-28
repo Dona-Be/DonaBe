@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import type { SearchResult } from "../../api/search";
+import { INVALID_DATA_MESSAGE } from "../../api/client";
+import { MAX_SEARCH_RADIUS_KM, type SearchFilters, type SearchResult } from "../../api/search";
 import { FriendlyError, friendlyMessage } from "../../errors";
 import type { SearchState } from "../../hooks/useInstitutionSearch";
 import { routes } from "../../routes";
@@ -7,16 +8,20 @@ import { ErrorMessage } from "../ErrorMessage";
 import { ResultCard } from "./ResultCard";
 
 const UNPROCESSABLE = 422;
+const BOX_CLASS = "rounded-lg border border-slate-200 bg-white p-8 text-center";
 
 function SearchError({ error }: Readonly<{ error: unknown }>) {
-  // The page only sends valid filters, so a 422 means the donor has no location yet.
-  const needsLocation = error instanceof FriendlyError && error.httpStatus === UNPROCESSABLE;
+  // The API refuses a donor without location with a 422 that explains it, unlike a 422 of data.
+  const needsLocation =
+    error instanceof FriendlyError &&
+    error.httpStatus === UNPROCESSABLE &&
+    error.message !== INVALID_DATA_MESSAGE;
 
   return (
     <div className="space-y-2">
       <ErrorMessage message={friendlyMessage(error)} />
       {needsLocation && (
-        <Link to={routes.profile} className="text-sky-800 underline">
+        <Link to={routes.profile} className="font-semibold text-sky-800 underline">
           Ir para o meu perfil
         </Link>
       )}
@@ -24,20 +29,35 @@ function SearchError({ error }: Readonly<{ error: unknown }>) {
   );
 }
 
+function emptyHint(filters: SearchFilters): string {
+  const canGrow = filters.maxDistanceKm < MAX_SEARCH_RADIUS_KM;
+  if (filters.strategy === "cause_text") {
+    return canGrow
+      ? "Tente aumentar a distância ou mudar as causas e o nome."
+      : "Tente mudar as causas e o nome.";
+  }
+  return canGrow
+    ? "Tente aumentar a distância."
+    : "Ainda não há instituições cadastradas por perto.";
+}
+
 function ResultList({
   results,
-  maxDistanceKm,
-}: Readonly<{ results: SearchResult[]; maxDistanceKm: number }>) {
+  filters,
+}: Readonly<{ results: SearchResult[]; filters: SearchFilters }>) {
   if (results.length === 0) {
     return (
-      <p className="rounded border border-slate-200 bg-white p-6 text-slate-600">
-        Nenhuma instituição encontrada em até {maxDistanceKm} km. Tente aumentar a distância.
-      </p>
+      <div className={`${BOX_CLASS} border-dashed`}>
+        <p className="font-semibold text-slate-800">
+          Nenhuma instituição encontrada em até {filters.maxDistanceKm} km.
+        </p>
+        <p className="mt-1 text-sm text-slate-600">{emptyHint(filters)}</p>
+      </div>
     );
   }
 
   return (
-    <ul aria-label="Instituições encontradas" className="space-y-4">
+    <ul aria-label="Instituições encontradas" className="space-y-3">
       {results.map((result) => (
         <ResultCard key={result.id} result={result} />
       ))}
@@ -47,11 +67,13 @@ function ResultList({
 
 interface SearchResultsProps {
   search: SearchState | null;
-  maxDistanceKm: number;
+  filters: SearchFilters;
 }
 
-export function SearchResults({ search, maxDistanceKm }: Readonly<SearchResultsProps>) {
-  if (!search) return <output className="block">Buscando instituições…</output>;
+export function SearchResults({ search, filters }: Readonly<SearchResultsProps>) {
+  if (!search) {
+    return <output className={`block text-slate-500 ${BOX_CLASS}`}>Buscando instituições…</output>;
+  }
   if ("error" in search) return <SearchError error={search.error} />;
-  return <ResultList results={search.results} maxDistanceKm={maxDistanceKm} />;
+  return <ResultList results={search.results} filters={filters} />;
 }

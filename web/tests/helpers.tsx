@@ -31,6 +31,8 @@ export const DONOR: Profile = {
   phone: "11999990000",
 };
 
+export const DONOR_SESSION = { "GET /api/profiles/me": { body: DONOR } };
+
 export const UNAUTHORIZED: FakeResponse = {
   status: 401,
   body: { detail: "Nenhum cadastro pendente. Entre com o Google novamente." },
