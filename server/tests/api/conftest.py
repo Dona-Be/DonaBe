@@ -38,6 +38,12 @@ def donor(db_session: Session) -> Donor:
 
 
 @pytest.fixture
+def donor_client(client: TestClient, donor: Donor) -> TestClient:
+    client.get(GOOGLE_CALLBACK, follow_redirects=False)
+    return client
+
+
+@pytest.fixture
 def located_donor_client(client: TestClient, db_session: Session) -> TestClient:
     donor = Donor.from_profile(
         profile(USER_EMAIL),

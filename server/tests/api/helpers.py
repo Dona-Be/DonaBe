@@ -39,6 +39,7 @@ DONOR_PROFILE = {
 }
 NOTIFICATION_MESSAGE = "Sua doação para a necessidade Ração mudou para Em contato."
 Notify = Callable[..., Notification]
+INTENT_MANAGERS_ONLY = "Apenas o gestor da instituição pode acessar as intenções de doação dela."
 INSTITUTIONS = "/api/institutions"
 MY_INSTITUTIONS = f"{INSTITUTIONS}/me"
 SEARCH = f"{INSTITUTIONS}/search"

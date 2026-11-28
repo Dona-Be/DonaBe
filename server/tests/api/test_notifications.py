@@ -5,18 +5,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from src.models.user import Donor, Manager
-from tests.api.helpers import GOOGLE_CALLBACK, NOTIFICATION_MESSAGE, Notify
+from src.models.user import Manager
+from tests.api.helpers import NOTIFICATION_MESSAGE, Notify
 
 NOTIFICATIONS = "/api/notifications"
 READ_AT = datetime(2026, 2, 1, tzinfo=UTC)
-
-
-@pytest.fixture
-def donor_client(client: TestClient, donor: Donor) -> TestClient:
-    # The donor is already registered, so the Google login starts the session.
-    client.get(GOOGLE_CALLBACK, follow_redirects=False)
-    return client
 
 
 def listed_ids(client: TestClient, **params: Any) -> list[int]:

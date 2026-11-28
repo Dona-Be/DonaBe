@@ -1,13 +1,15 @@
 from typing import Any
 
 from geoalchemy2 import WKTElement
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from src.domain.enums import DonationIntentStatus, NeedStatus, Verdict
+from src.domain.enums import DonationIntentStatus, NeedStatus, NotificationType, Verdict
 from src.domain.user_profile import UserProfile
 from src.models.donation_intent import DonationIntent
 from src.models.institution import WGS84_SRID, Association, Institution
 from src.models.need import Need
+from src.models.notification import Notification
 from src.models.user import Donor, Manager
 from tests.fakes import USER_EMAIL, USER_NAME
 
@@ -62,6 +64,20 @@ def save_need(db_session: Session) -> Need:
     return need
 
 
+def owned_need(db_session: Session) -> Need:
+    manager = db_session.scalar(select(Manager).where(Manager.email == USER_EMAIL))
+    assert manager is not None
+    institution = new_institution(manager)
+    # Differs from the CNPJ of save_need, so both institutions can exist.
+    institution.cnpj = "00000000000191"
+    need = Need(
+        institution=institution, title="Ração", description="Doação", status=NeedStatus.OPEN
+    )
+    db_session.add(need)
+    db_session.commit()
+    return need
+
+
 def add_needs(db_session: Session, institution: Institution, *statuses: NeedStatus) -> None:
     for status in statuses:
         db_session.add(
@@ -93,3 +109,9 @@ def register_intent(
     db_session.add(intent)
     db_session.commit()
     return intent
+
+
+def notices(db_session: Session, recipient_id: int) -> list[tuple[NotificationType, str]]:
+    query = select(Notification).where(Notification.recipient_id == recipient_id)
+    found = db_session.scalars(query.order_by(Notification.id))
+    return [(notice.type, notice.message) for notice in found]
