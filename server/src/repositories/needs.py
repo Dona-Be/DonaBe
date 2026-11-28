@@ -13,6 +13,9 @@ class NeedRepository(ABC):
     def save(self, need: Need) -> None: ...
 
     @abstractmethod
+    def find_by_id(self, need_id: int) -> Need | None: ...
+
+    @abstractmethod
     def find_for_update(self, need_id: int) -> Need | None: ...
 
     @abstractmethod
@@ -29,6 +32,9 @@ class SqlAlchemyNeedRepository(NeedRepository):
     def save(self, need: Need) -> None:
         self._session.add(need)
         self._session.commit()
+
+    def find_by_id(self, need_id: int) -> Need | None:
+        return self._session.get(Need, need_id)
 
     def find_for_update(self, need_id: int) -> Need | None:
         return self._session.get(Need, need_id, with_for_update=True, populate_existing=True)
