@@ -27,6 +27,14 @@ export function Layout() {
               <Link to={routes.profile} className="hover:underline">
                 Meu perfil
               </Link>
+              {role === "donor" && (
+                <>
+                  <span aria-hidden="true">|</span>
+                  <Link to={routes.search} className="hover:underline">
+                    Buscar instituições
+                  </Link>
+                </>
+              )}
               {role === "manager" && (
                 <>
                   <span aria-hidden="true">|</span>
