@@ -54,6 +54,16 @@ export function joinPhone(phone: Phone): string | null {
   return onlyDigits(areaCode + number) || null;
 }
 
+const KILOMETERS = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const METERS_IN_KM = 1000;
+
+export function formatDistance(km: number): string {
+  // Rounded to 10 m, so 487 m reads as 490 m.
+  const meters = Math.round(km * 100) * 10;
+  if (meters < METERS_IN_KM) return `${String(meters)} m`;
+  return `${KILOMETERS.format(km)} km`;
+}
+
 const RELATIVE_TIME = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
 const DATE = new Intl.DateTimeFormat("pt-BR");
 const MINUTE = 60_000;

@@ -1,8 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DONOR, INSTITUTION, mockFetch, renderApp, requestsMade } from "./helpers";
+import { DONOR_SESSION, INSTITUTION, mockFetch, renderApp, requestsMade } from "./helpers";
 
-const DONOR_SESSION = { "GET /api/profiles/me": { body: DONOR } };
 const PAGE = "GET /api/institutions/1";
 const NEED = {
   id: 1,

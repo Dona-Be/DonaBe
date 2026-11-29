@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatAddress,
+  formatDistance,
   formatPhone,
   formatPostalCode,
   formatRelativeTime,
@@ -124,5 +125,17 @@ describe("formatRelativeTime", () => {
 
   it("treats a date slightly in the future as now", () => {
     expect(formatRelativeTime(before(-5_000), now)).toBe("agora");
+  });
+});
+
+describe("formatDistance", () => {
+  it.each([
+    [0.487, "490 m"],
+    [0.004, "0 m"],
+    [0.999, "1 km"],
+    [3.24, "3,2 km"],
+    [12, "12 km"],
+  ])("formats %s km as %s", (km, expected) => {
+    expect(formatDistance(km)).toBe(expected);
   });
 });

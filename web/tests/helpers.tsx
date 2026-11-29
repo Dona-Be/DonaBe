@@ -31,6 +31,8 @@ export const DONOR: Profile = {
   phone: "11999990000",
 };
 
+export const DONOR_SESSION = { "GET /api/profiles/me": { body: DONOR } };
+
 export const UNAUTHORIZED: FakeResponse = {
   status: 401,
   body: { detail: "Nenhum cadastro pendente. Entre com o Google novamente." },
@@ -74,7 +76,7 @@ export const INSTITUTION = {
   facebook: "https://facebook.com/exemplo",
 };
 
-function requestKey(input: RequestInfo | URL, options?: RequestInit): string {
+export function requestKey(input: RequestInfo | URL, options?: RequestInit): string {
   const url = input instanceof Request ? input.url : input.toString();
   return `${options?.method ?? "GET"} ${url}`;
 }
