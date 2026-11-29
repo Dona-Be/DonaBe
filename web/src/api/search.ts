@@ -6,7 +6,6 @@ import type { InstitutionType, InstitutionVerdict } from "./institutions";
 export const MIN_SEARCH_RADIUS_KM = 1;
 export const MAX_SEARCH_RADIUS_KM = 20;
 export const DEFAULT_SEARCH_RADIUS_KM = 10;
-export const SEARCH_PAGE_SIZE = 20;
 export const MAX_SEARCH_TEXT_LENGTH = 200;
 
 export const searchStrategies = ["nearest", "best_match", "cause_text"] as const;
@@ -31,6 +30,11 @@ export interface SearchResult {
   score: number | null;
   match_reasons: string[];
   open_needs_count: number;
+}
+
+export interface SearchPage {
+  results: SearchResult[];
+  has_more: boolean;
 }
 
 function radiusFrom(text: string | null): number {
@@ -74,6 +78,6 @@ export function searchQueryOf(filters: SearchFilters): string {
   return searchParamsOf(sent).toString();
 }
 
-export function searchInstitutions(query: string, page: number): Promise<SearchResult[]> {
-  return get<SearchResult[]>(`/institutions/search?${query}&page=${String(page)}`);
+export function searchInstitutions(query: string, page: number): Promise<SearchPage> {
+  return get<SearchPage>(`/institutions/search?${query}&page=${String(page)}`);
 }

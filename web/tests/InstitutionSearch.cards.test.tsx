@@ -8,7 +8,7 @@ import {
   renderApp,
   requestsMade,
 } from "./helpers";
-import { names, RESULT, search, slider, strategy } from "./search";
+import { found, names, RESULT, search, slider, strategy } from "./search";
 
 describe("InstitutionSearch cards", () => {
   it("shows a donor the nearest institutions in cards", async () => {
@@ -19,11 +19,11 @@ describe("InstitutionSearch cards", () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
       [search()]: {
-        body: [
+        body: found([
           RESULT,
           { ...others[0], open_needs_count: 1 },
           { ...others[1], open_needs_count: 0 },
-        ],
+        ]),
       },
     });
 
@@ -49,10 +49,24 @@ describe("InstitutionSearch cards", () => {
     expect(requestsMade(fetchMock)).toContain(search());
   });
 
+  it.each([
+    ["likely_charity", true],
+    ["nonprofit", true],
+    ["inactive", false],
+    ["unlikely", false],
+  ])("shows the CNPJ badge of a %s verdict: %s", async (verdict, shown) => {
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found([{ ...RESULT, verdict }]) } });
+
+    renderApp("/buscar");
+
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+    expect(screen.queryByText("CNPJ verificado") !== null).toBe(shown);
+  });
+
   it("opens the page of the institution from its card", async () => {
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: [RESULT] },
+      [search()]: { body: found([RESULT]) },
       "GET /api/institutions/1": { body: { ...INSTITUTION, open_needs: [] } },
     });
     const user = renderApp("/buscar");
@@ -66,9 +80,9 @@ describe("InstitutionSearch cards", () => {
     const reasons = ["Fica a até 2 km de você", "Atende sua causa: Animais"];
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: [RESULT] },
+      [search()]: { body: found([RESULT]) },
       [search(10, "best_match")]: {
-        body: [{ ...RESULT, score: 45, match_reasons: reasons }],
+        body: found([{ ...RESULT, score: 45, match_reasons: reasons }]),
       },
     });
     const user = renderApp("/buscar");
@@ -86,7 +100,7 @@ describe("InstitutionSearch cards", () => {
   });
 
   it("shows the search link only to donors", async () => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { body: [] } });
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found([]) } });
     renderApp("/");
 
     expect(await screen.findByRole("link", { name: "Buscar instituições" })).toBeTruthy();

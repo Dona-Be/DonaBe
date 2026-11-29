@@ -16,6 +16,10 @@ export const RESULT = {
   open_needs_count: 3,
 };
 
+export function found(results: unknown[], hasMore = false) {
+  return { results, has_more: hasMore };
+}
+
 export function search(km = 10, strategy = "nearest", filters = ""): string {
   const query = `strategy=${strategy}&max_distance_km=${String(km)}${filters}`;
   return `GET /api/institutions/search?${query}&page=1`;

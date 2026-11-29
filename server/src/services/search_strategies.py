@@ -27,6 +27,12 @@ class SearchResult:
     open_needs_count: int = 0
 
 
+@dataclass(frozen=True)
+class SearchResultPage:
+    results: list[SearchResult]
+    has_more: bool
+
+
 class SearchStrategy(ABC):
     def __init__(self, repository: InstitutionRepository) -> None:
         self._repository = repository
@@ -45,11 +51,11 @@ class NearestStrategy(SearchStrategy):
 
 class BestMatchStrategy(SearchStrategy):
     def search(self, donor: Donor, filters: SearchFilters, page: SearchPage) -> list[SearchResult]:
-        # Light rows are scored, and only the shown page is loaded in full
+        # Light rows are scored; only the page and the next row load in full
         candidates = self._repository.list_match_candidates(donor.id, filters.radius_km)
         matches = (self._scored(row, donor, row.distance_km) for row in candidates)
         shown = heapq.nsmallest(
-            page.offset + page.size,
+            page.offset + page.limit,
             matches,
             key=lambda match: (-match.score, match.distance_km, match.institution.id),
         )[page.offset :]
@@ -90,18 +96,20 @@ class InstitutionSearchService:
         strategy_name: str,
         filters: SearchFilters,
         page: SearchPage,
-    ) -> list[SearchResult]:
+    ) -> SearchResultPage:
         try:
             strategy = self._strategies[strategy_name]
         except KeyError as error:
             raise InvalidSearchStrategyError(strategy_name) from error
         if donor.location is None:
             raise DonorWithoutLocationError
-        results = strategy.search(donor, filters, page)
+        found = strategy.search(donor, filters, page)
+        results = found[: page.size]
         open_needs = self._needs.count_open_by_institution(
             [result.institution.id for result in results]
         )
-        return [
+        counted = [
             replace(result, open_needs_count=open_needs.get(result.institution.id, 0))
             for result in results
         ]
+        return SearchResultPage(counted, has_more=len(found) > page.size)

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, mockFetch, renderApp, requestsMade } from "./helpers";
 import {
   answerRequest,
+  found,
   names,
   numbered,
   RESULT,
@@ -17,8 +18,8 @@ describe("InstitutionSearch pages", () => {
     const firstPage = numbered(1, 20);
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: firstPage },
-      [secondPage(search())]: { body: [firstPage[19], ...numbered(21, 21)] },
+      [search()]: { body: found(firstPage, true) },
+      [secondPage(search())]: { body: found([firstPage[19], ...numbered(21, 21)]) },
     });
     const user = renderApp("/buscar");
     await screen.findByRole("heading", { name: "Instituição 20" });
@@ -31,11 +32,11 @@ describe("InstitutionSearch pages", () => {
     expect(requestsMade(fetchMock)).toContain(secondPage(search()));
   });
 
-  it("keeps offering more while the pages come full", async () => {
+  it("keeps offering more while the API says there is more", async () => {
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: numbered(1, 20) },
-      [secondPage(search())]: { body: numbered(21, 40) },
+      [search()]: { body: found(numbered(1, 20), true) },
+      [secondPage(search())]: { body: found(numbered(21, 40), true) },
     });
     const user = renderApp("/buscar");
     await screen.findByRole("heading", { name: "Instituição 20" });
@@ -53,9 +54,9 @@ describe("InstitutionSearch pages", () => {
     });
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: numbered(1, 20) },
+      [search()]: { body: found(numbered(1, 20), true) },
       [search(10, "best_match")]: {
-        body: [{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }],
+        body: found([{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }]),
       },
     });
     answerRequest(secondPage(search()), () => late);
@@ -68,26 +69,26 @@ describe("InstitutionSearch pages", () => {
     await screen.findByRole("heading", { name: "Outra Busca" });
     await user.click(strategy("Mais próximas"));
     await screen.findByRole("heading", { name: "Instituição 20" });
-    answerSecondPage(Response.json(numbered(21, 40)));
+    answerSecondPage(Response.json(found(numbered(21, 40), true)));
     await settled();
 
     expect(names()).toHaveLength(20);
     expect(screen.getByRole("button", { name: "Carregar mais" })).toBeTruthy();
   });
 
-  it("does not offer more when the page is not full", async () => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { body: numbered(1, 19) } });
+  it("does not offer more after a full page when the API says it ended", async () => {
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found(numbered(1, 20)) } });
 
     renderApp("/buscar");
 
-    expect(await screen.findByRole("heading", { name: "Instituição 19" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Instituição 20" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
   });
 
   it("keeps the list when loading more fails", async () => {
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: numbered(1, 20) },
+      [search()]: { body: found(numbered(1, 20), true) },
       [secondPage(search())]: { status: 500, body: {} },
     });
     const user = renderApp("/buscar");
@@ -105,10 +106,10 @@ describe("InstitutionSearch pages", () => {
   it("starts from the first page when a filter changes", async () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: numbered(1, 20) },
-      [secondPage(search())]: { body: numbered(21, 25) },
+      [search()]: { body: found(numbered(1, 20), true) },
+      [secondPage(search())]: { body: found(numbered(21, 25)) },
       [search(10, "best_match")]: {
-        body: [{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }],
+        body: found([{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }]),
       },
     });
     const user = renderApp("/buscar");

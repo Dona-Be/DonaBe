@@ -43,7 +43,11 @@ def test_best_match_scores_all_candidates_sorts_and_then_pages() -> None:
     second_page = strategy.search(donor, FILTERS, SearchPage(number=2, size=2))
 
     # 45 points at 3 km and at 7 km (the nearer wins the tie), 40 at 0.5 km
-    assert [result.institution for result in first_page] == [nonprofit_3km, charity_7km]
+    assert [result.institution for result in first_page] == [
+        nonprofit_3km,
+        charity_7km,
+        other_cause_500m,
+    ]
     assert second_page == [
         SearchResult(
             other_cause_500m,

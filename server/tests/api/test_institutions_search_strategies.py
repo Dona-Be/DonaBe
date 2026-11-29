@@ -29,7 +29,7 @@ def test_best_match_orders_by_score_and_explains_it(
     response = located_donor_client.get(SEARCH, params={"strategy": "best_match"})
 
     assert names(response) == [ABRIGO, SAUDE, LAR]
-    abrigo, saude, _ = response.json()
+    abrigo, saude, _ = response.json()["results"]
     assert abrigo["distance_km"] == pytest.approx(3, abs=0.01)
     assert abrigo["score"] == 45
     assert abrigo["match_reasons"] == [
@@ -98,7 +98,9 @@ def test_each_result_counts_its_open_needs(
 
     response = located_donor_client.get(SEARCH, params={"strategy": strategy})
 
-    counts = {found["legal_name"]: found["open_needs_count"] for found in response.json()}
+    counts = {
+        found["legal_name"]: found["open_needs_count"] for found in response.json()["results"]
+    }
     assert counts == {SAUDE: 2, ABRIGO: 0, LAR: 0}
 
 
@@ -113,7 +115,7 @@ def test_each_result_shows_the_type_names_causes_and_verdict_of_its_institution(
     db_session.add(foundation)
     db_session.commit()
 
-    [found] = located_donor_client.get(SEARCH).json()
+    [found] = located_donor_client.get(SEARCH).json()["results"]
 
     assert found["id"] == foundation.id
     assert found["type"] == "foundation"

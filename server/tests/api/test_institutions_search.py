@@ -28,7 +28,7 @@ def test_lists_the_visible_institutions_within_10_km_nearest_first_by_default(
 
     assert response.status_code == 200
     assert names(response) == [SAUDE, ABRIGO, LAR]
-    closest = response.json()[0]
+    closest = response.json()["results"][0]
     assert closest.pop("distance_km") == pytest.approx(0.5, abs=0.01)
     assert closest == {
         "id": 3,
@@ -64,22 +64,40 @@ def test_lists_only_the_institutions_within_max_distance_km(
     assert names(response) == expected
 
 
+def nearest_first(count: int) -> tuple[tuple[Any, ...], ...]:
+    return tuple(
+        (f"Instituição {index}", index / 10, Verdict.NONPROFIT, Cause.HEALTH)
+        for index in range(count)
+    )
+
+
 @pytest.mark.parametrize("strategy", ["nearest", "best_match", "cause_text"])
 def test_each_page_has_20_institutions(
     located_donor_client: TestClient, db_session: Session, strategy: str
 ) -> None:
-    nearest_first = tuple(
-        (f"Instituição {index}", index / 10, Verdict.NONPROFIT, Cause.HEALTH) for index in range(21)
-    )
-    save_institutions(db_session, nearest_first)
+    save_institutions(db_session, nearest_first(21))
 
     first_page = located_donor_client.get(SEARCH, params={"strategy": strategy})
     second_page = located_donor_client.get(SEARCH, params={"strategy": strategy, "page": 2})
     past_the_end = located_donor_client.get(SEARCH, params={"strategy": strategy, "page": 3})
 
-    assert names(first_page) == [name for name, *_ in nearest_first[:20]]
+    assert names(first_page) == [name for name, *_ in nearest_first(20)]
+    assert first_page.json()["has_more"] is True
     assert names(second_page) == ["Instituição 20"]
-    assert past_the_end.json() == []
+    assert second_page.json()["has_more"] is False
+    assert past_the_end.json() == {"results": [], "has_more": False}
+
+
+@pytest.mark.parametrize("strategy", ["nearest", "best_match", "cause_text"])
+def test_a_full_page_that_ends_the_results_has_no_more(
+    located_donor_client: TestClient, db_session: Session, strategy: str
+) -> None:
+    save_institutions(db_session, nearest_first(20))
+
+    page = located_donor_client.get(SEARCH, params={"strategy": strategy}).json()
+
+    assert len(page["results"]) == 20
+    assert page["has_more"] is False
 
 
 @pytest.mark.parametrize(

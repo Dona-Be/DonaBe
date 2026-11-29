@@ -42,6 +42,8 @@ class IntentService:
 
     def register(self, donor: Donor, need_id: int, message: str | None) -> DonationIntent:
         need = self._find_need(need_id)
+        if need.institution.is_hidden_from(donor):
+            raise InstitutionNotFoundError()
         if need.status != NeedStatus.OPEN:
             raise NeedNotOpenForIntentError()
         if self._repository.find_active(need_id, donor.id) is not None:

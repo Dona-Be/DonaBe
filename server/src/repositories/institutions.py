@@ -92,7 +92,7 @@ class SqlAlchemyInstitutionRepository(InstitutionRepository):
             )
         query = query.order_by(distance_km, Institution.id)
         if page is not None:
-            query = query.limit(page.size).offset(page.offset)
+            query = query.limit(page.limit).offset(page.offset)
         return list(self._session.execute(query).tuples())
 
     def list_match_candidates(self, donor_id: int, radius_km: float) -> Iterator[Row[Any]]:

@@ -115,3 +115,8 @@ class InstitutionSearchResult(BaseModel):
     # Not "reasons", which explain the CNPJ verdict
     match_reasons: list[str]
     open_needs_count: int
+
+
+class InstitutionSearchPage(BaseModel):
+    results: list[InstitutionSearchResult]
+    has_more: bool

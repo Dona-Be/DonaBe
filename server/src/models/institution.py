@@ -9,11 +9,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from src.domain.cep import normalize_cep
 from src.domain.enums import Cause, InstitutionType, NeedStatus, Verdict
 from src.domain.phone import validate_cellphone_or_landline
+from src.domain.search import HIDDEN_VERDICTS
 from src.models.base import Base, created_at_column, enum_type
 from src.models.need import Need
 
 if TYPE_CHECKING:
-    from src.models.user import Manager
+    from src.models.user import Manager, User
 
 WGS84_SRID = 4326
 METERS_PER_KM = 1000
@@ -93,6 +94,12 @@ class Institution(Base):
         if postal_code is None:
             return None
         return normalize_cep(postal_code)
+
+    def is_managed_by(self, user: "User | None") -> bool:
+        return user is not None and user.id == self.manager_id
+
+    def is_hidden_from(self, user: "User | None") -> bool:
+        return self.verdict in HIDDEN_VERDICTS and not self.is_managed_by(user)
 
 
 class Association(Institution):

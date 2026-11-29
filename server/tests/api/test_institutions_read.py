@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from src.connectors.companies import company_from
-from src.domain.enums import NeedStatus
+from src.domain.enums import NeedStatus, Verdict
 from src.models.need import Need
 from tests.api.helpers import (
     GOOGLE_CALLBACK,
@@ -15,7 +15,7 @@ from tests.api.helpers import (
 )
 from tests.connectors.samples import AACD
 from tests.fakes import FakeCompanyLookup
-from tests.models.helpers import save_need
+from tests.models.helpers import owned_need, save_need
 
 MANAGER_ROUTES = [
     ("GET", "/lookup?cnpj=60979457000111"),
@@ -52,6 +52,27 @@ def test_the_public_page_lists_only_the_open_needs(client: TestClient, db_sessio
         "quantity": None,
     }
     assert newest["title"] == "open"
+
+
+@pytest.mark.parametrize("verdict", [Verdict.INACTIVE, Verdict.UNLIKELY])
+def test_only_the_manager_sees_the_page_and_needs_of_a_hidden_verdict(
+    manager_client: TestClient, db_session: Session, verdict: Verdict
+) -> None:
+    other = save_need(db_session).institution
+    own = owned_need(db_session).institution
+    other.verdict = own.verdict = verdict
+    db_session.commit()
+
+    def statuses(institution_id: int) -> list[int]:
+        page = f"{INSTITUTIONS}/{institution_id}"
+        return [manager_client.get(path).status_code for path in (page, f"{page}/needs")]
+
+    assert statuses(own.id) == [200, 200]
+    assert statuses(other.id) == [404, 404]
+    manager_client.cookies.clear()
+    assert statuses(own.id) == [404, 404]
+    response = manager_client.get(f"{INSTITUTIONS}/{own.id}")
+    assert response.json() == {"detail": "Instituição não encontrada."}
 
 
 @pytest.mark.parametrize(("institution_id", "status"), [(1, 404), (2**31, 422), ("mine", 422)])

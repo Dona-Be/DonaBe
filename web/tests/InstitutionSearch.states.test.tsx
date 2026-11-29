@@ -1,11 +1,20 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, mockFetch, renderApp } from "./helpers";
-import { answerRequest, names, NO_LOCATION, RESULT, search, settled, slider } from "./search";
+import {
+  answerRequest,
+  found,
+  names,
+  NO_LOCATION,
+  RESULT,
+  search,
+  settled,
+  slider,
+} from "./search";
 
 describe("InstitutionSearch states", () => {
   it("shows that it is loading and then that nothing was found", async () => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { body: [] } });
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found([]) } });
 
     renderApp("/buscar");
 
@@ -24,7 +33,7 @@ describe("InstitutionSearch states", () => {
     ],
     ["strategy=cause_text&max_distance_km=20", 20, "cause_text", "Tente mudar as causas e o nome."],
   ])("suggests what to change when %s finds nothing", async (query, km, chosen, hint) => {
-    mockFetch({ ...DONOR_SESSION, [search(km, chosen)]: { body: [] } });
+    mockFetch({ ...DONOR_SESSION, [search(km, chosen)]: { body: found([]) } });
 
     renderApp(`/buscar?${query}`);
 
@@ -50,7 +59,7 @@ describe("InstitutionSearch states", () => {
   });
 
   it("keeps the institutions found, dimmed, while the next search loads", async () => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { body: [RESULT] } });
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found([RESULT]) } });
     answerRequest(search(5), () => new Promise<Response>(() => undefined));
     renderApp("/buscar");
     await screen.findByRole("heading", { name: "Amigos dos Animais" });
@@ -68,14 +77,17 @@ describe("InstitutionSearch states", () => {
     const late = new Promise<Response>((resolve) => {
       answerFirst = resolve;
     });
-    mockFetch({ ...DONOR_SESSION, [search(5)]: { body: [{ ...RESULT, trade_name: "Nova" }] } });
+    mockFetch({
+      ...DONOR_SESSION,
+      [search(5)]: { body: found([{ ...RESULT, trade_name: "Nova" }]) },
+    });
     answerRequest(search(), () => late);
     renderApp("/buscar");
     await screen.findByText("Buscando instituições…");
 
     fireEvent.change(slider(), { target: { value: "5" } });
     expect(await screen.findByRole("heading", { name: "Nova" })).toBeTruthy();
-    answerFirst(Response.json([{ ...RESULT, trade_name: "Antiga" }]));
+    answerFirst(Response.json(found([{ ...RESULT, trade_name: "Antiga" }])));
     await settled();
 
     expect(names()).toEqual(["Nova"]);
