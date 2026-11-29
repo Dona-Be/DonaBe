@@ -42,6 +42,7 @@ class PublicIntent(BaseModel):
     status: DonationIntentStatus
     message: str | None
     need_id: int
+    need_title: str = Field(validation_alias=AliasPath("need", "title"))
     institution: IntentInstitution = Field(validation_alias=AliasPath("need", "institution"))
     donor_id: int
     contacted_at: datetime | None

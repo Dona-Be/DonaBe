@@ -17,6 +17,40 @@ function link(name: string): string | null {
 }
 
 describe("InstitutionPage", () => {
+  it("lets a donor register optional interest in an open need", async () => {
+    const fetchMock = mockFetch({
+      ...DONOR_SESSION,
+      [PAGE]: { body: { ...INSTITUTION, open_needs: [NEED] } },
+      "POST /api/needs/1/intents": {
+        body: {
+          id: 10,
+          status: "registered",
+          message: "Posso entregar amanhã.",
+          need_id: 1,
+          institution: {
+            id: 1,
+            legal_name: INSTITUTION.legal_name,
+            trade_name: INSTITUTION.trade_name,
+          },
+          donor_id: 2,
+          contacted_at: null,
+          scheduled_for: null,
+          delivered_at: null,
+          received_at: null,
+          cancelled_at: null,
+          cancelled_by: null,
+          created_at: "2026-11-29T10:00:00Z",
+        },
+      },
+    });
+    const user = renderApp("/instituicoes/1");
+    await user.click(await screen.findByRole("button", { name: "Quero doar" }));
+    await user.type(screen.getByLabelText("Mensagem (opcional)"), "Posso entregar amanhã.");
+    await user.click(screen.getByRole("button", { name: "Confirmar interesse" }));
+
+    expect(await screen.findByText("Interesse registrado")).toBeTruthy();
+    expect(requestsMade(fetchMock)).toContain("POST /api/needs/1/intents");
+  });
   it("shows a donor the data, open needs and contacts of an institution", async () => {
     const needs = [NEED, { ...NEED, id: 2, title: "Fraldas", quantity: null }];
     mockFetch({ ...DONOR_SESSION, [PAGE]: { body: { ...INSTITUTION, open_needs: needs } } });

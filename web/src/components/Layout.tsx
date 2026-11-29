@@ -49,6 +49,18 @@ export function Layout() {
                   <Link to={routes.institutions} className="hover:underline">
                     Minhas instituições
                   </Link>
+                  <span aria-hidden="true">|</span>
+                  <Link to={routes.receivedIntents} className="hover:underline">
+                    Interesses recebidos
+                  </Link>
+                </>
+              )}
+              {role === "donor" && (
+                <>
+                  <span aria-hidden="true">|</span>
+                  <Link to={routes.myDonations} className="hover:underline">
+                    Minhas doações
+                  </Link>
                 </>
               )}
               <Separator />
