@@ -49,6 +49,20 @@ describe("InstitutionSearch cards", () => {
     expect(requestsMade(fetchMock)).toContain(search());
   });
 
+  it.each([
+    ["likely_charity", true],
+    ["nonprofit", true],
+    ["inactive", false],
+    ["unlikely", false],
+  ])("shows the CNPJ badge of a %s verdict: %s", async (verdict, shown) => {
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found([{ ...RESULT, verdict }]) } });
+
+    renderApp("/buscar");
+
+    await screen.findByRole("heading", { name: "Amigos dos Animais" });
+    expect(screen.queryByText("CNPJ verificado") !== null).toBe(shown);
+  });
+
   it("opens the page of the institution from its card", async () => {
     mockFetch({
       ...DONOR_SESSION,

@@ -32,7 +32,7 @@ describe("InstitutionSearch pages", () => {
     expect(requestsMade(fetchMock)).toContain(secondPage(search()));
   });
 
-  it("keeps offering more while the pages come full", async () => {
+  it("keeps offering more while the API says there is more", async () => {
     mockFetch({
       ...DONOR_SESSION,
       [search()]: { body: found(numbered(1, 20), true) },
@@ -76,12 +76,12 @@ describe("InstitutionSearch pages", () => {
     expect(screen.getByRole("button", { name: "Carregar mais" })).toBeTruthy();
   });
 
-  it("does not offer more when the page is not full", async () => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { body: found(numbered(1, 19)) } });
+  it("does not offer more after a full page when the API says it ended", async () => {
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found(numbered(1, 20)) } });
 
     renderApp("/buscar");
 
-    expect(await screen.findByRole("heading", { name: "Instituição 19" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Instituição 20" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
   });
 
