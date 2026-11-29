@@ -76,7 +76,7 @@ export const INSTITUTION = {
   facebook: "https://facebook.com/exemplo",
 };
 
-function requestKey(input: RequestInfo | URL, options?: RequestInit): string {
+export function requestKey(input: RequestInfo | URL, options?: RequestInit): string {
   const url = input instanceof Request ? input.url : input.toString();
   return `${options?.method ?? "GET"} ${url}`;
 }
