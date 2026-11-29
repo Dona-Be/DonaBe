@@ -7,7 +7,7 @@ import {
   type SearchFilters,
   type SearchStrategy,
 } from "../../api/search";
-import { causeLabels, causes, type Cause } from "../../causes";
+import { CausesField } from "../ProfileFields";
 
 const strategyLabels: Record<SearchStrategy, string> = {
   nearest: "Mais próximas",
@@ -28,27 +28,19 @@ const SEGMENT_CLASS =
   "flex-1 cursor-pointer rounded-md px-2 py-2 text-center text-sm text-slate-600 transition " +
   "duration-200 hover:text-slate-900 has-checked:bg-white has-checked:font-semibold has-checked:text-sky-900 " +
   `has-checked:shadow-sm ${FOCUS_RING_CLASS}`;
-// A checked tag shows a ✓ that screen readers skip.
-const TAG_CLASS =
-  "cursor-pointer select-none rounded-full border border-slate-300 bg-white px-3 py-1 text-xs " +
-  "transition-colors duration-200 " +
-  "font-medium text-slate-700 hover:border-sky-500 has-checked:border-sky-700 " +
-  "has-checked:bg-sky-700 has-checked:text-white has-checked:before:content-['✓_'_/_''] " +
-  FOCUS_RING_CLASS;
 
 // Only the value the slider rests on is searched.
 const RADIUS_COMMIT_DELAY_MS = 400;
 
 // The donor's change until applied; it follows changes made elsewhere.
 function useDraft<Value>(value: Value): [Value, (draft: Value) => void] {
-  const [draft, setDraft] = useState({ from: value, current: value });
-  const current = draft.from === value ? draft.current : value;
-  return [
-    current,
-    (next) => {
-      setDraft({ from: value, current: next });
-    },
-  ];
+  const [draft, setDraft] = useState(value);
+  const [synced, setSynced] = useState(value);
+  if (synced !== value) {
+    setSynced(value);
+    setDraft(value);
+  }
+  return [draft, setDraft];
 }
 
 interface StrategyFieldProps {
@@ -104,30 +96,32 @@ function RadiusField({ value, onCommit }: Readonly<RadiusFieldProps>) {
   }, [km, value]);
 
   return (
-    <div className="flex items-center gap-3">
-      <label htmlFor={id} className={`shrink-0 ${FIELD_LABEL_CLASS}`}>
+    <div>
+      <label htmlFor={id} className={`mb-1 block ${FIELD_LABEL_CLASS}`}>
         Distância máxima
       </label>
-      <input
-        id={id}
-        type="range"
-        min={MIN_SEARCH_RADIUS_KM}
-        max={MAX_SEARCH_RADIUS_KM}
-        step={1}
-        value={km}
-        aria-valuetext={`${String(km)} km`}
-        onChange={(event) => {
-          setKm(Number(event.target.value));
-        }}
-        className="min-w-0 flex-1 cursor-pointer accent-sky-700"
-      />
-      {/* The slider tells its value through aria-valuetext. */}
-      <span
-        aria-hidden="true"
-        className="w-16 shrink-0 rounded-md bg-slate-100 py-1 text-center text-sm font-semibold"
-      >
-        {km} km
-      </span>
+      <div className="flex items-center gap-3">
+        <input
+          id={id}
+          type="range"
+          min={MIN_SEARCH_RADIUS_KM}
+          max={MAX_SEARCH_RADIUS_KM}
+          step={1}
+          value={km}
+          aria-valuetext={`${String(km)} km`}
+          onChange={(event) => {
+            setKm(Number(event.target.value));
+          }}
+          className="min-w-0 flex-1 cursor-pointer accent-sky-700"
+        />
+        {/* The slider tells its value through aria-valuetext. */}
+        <span
+          aria-hidden="true"
+          className="w-16 shrink-0 rounded-md bg-slate-100 py-1 text-center text-sm font-semibold"
+        >
+          {km} km
+        </span>
+      </div>
     </div>
   );
 }
@@ -180,49 +174,6 @@ function NameField({ value, onSubmit }: Readonly<NameFieldProps>) {
   );
 }
 
-interface CausesFieldProps {
-  value: Cause[];
-  onChange: (causes: Cause[]) => void;
-}
-
-function CausesField({ value, onChange }: Readonly<CausesFieldProps>) {
-  function toggle(cause: Cause) {
-    onChange(value.includes(cause) ? value.filter((each) => each !== cause) : [...value, cause]);
-  }
-
-  return (
-    <fieldset>
-      <legend className={`mb-2 ${FIELD_LABEL_CLASS}`}>Causas</legend>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {causes.map((cause) => (
-          <label key={cause} className={TAG_CLASS}>
-            <input
-              type="checkbox"
-              checked={value.includes(cause)}
-              onChange={() => {
-                toggle(cause);
-              }}
-              className="sr-only"
-            />
-            {causeLabels[cause]}
-          </label>
-        ))}
-        {value.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              onChange([]);
-            }}
-            className="ml-1 cursor-pointer text-xs font-semibold text-sky-800 underline"
-          >
-            Limpar causas
-          </button>
-        )}
-      </div>
-    </fieldset>
-  );
-}
-
 interface SearchFormProps {
   filters: SearchFilters;
   onChange: (filters: SearchFilters) => void;
@@ -256,6 +207,7 @@ export function SearchForm({ filters, onChange }: Readonly<SearchFormProps>) {
             }}
           />
           <CausesField
+            legend="Causas"
             value={filters.causes}
             onChange={(chosen) => {
               onChange({ ...filters, causes: chosen });

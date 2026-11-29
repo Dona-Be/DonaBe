@@ -108,14 +108,12 @@ describe("InstitutionSearch", () => {
     expect(card.getByText("Associação")).toBeTruthy();
     expect(card.getByText("490 m")).toBeTruthy();
     expect(card.getByText("CNPJ verificado")).toBeTruthy();
-    expect(card.getByText("Organização sem fins lucrativos")).toBeTruthy();
     const causes = card.getAllByRole("listitem").map((cause) => cause.textContent);
     expect(causes).toEqual(["Animais", "Meio ambiente"]);
     expect(card.getByText("3 necessidades abertas")).toBeTruthy();
     expect(screen.getByText("1 necessidade aberta")).toBeTruthy();
     expect(screen.getByText("Nenhuma necessidade aberta")).toBeTruthy();
     expect(screen.getByText("3,2 km")).toBeTruthy();
-    expect(screen.getByText("Provável instituição beneficente")).toBeTruthy();
     expect(slider().value).toBe("10");
     expect(screen.getByText("10 km")).toBeTruthy();
     expect(requestsMade(fetchMock)).toContain(search());
@@ -238,12 +236,12 @@ describe("InstitutionSearch", () => {
     });
     const user = renderApp("/buscar");
     await screen.findByRole("heading", { name: "Amigos dos Animais" });
-    expect(screen.queryByRole("group", { name: "Causas" })).toBeNull();
+    expect(screen.queryByRole("group", { name: /^Causas/ })).toBeNull();
     expect(screen.queryByRole("searchbox", { name: "Nome da instituição" })).toBeNull();
 
     await user.click(strategy("Por causa ou nome"));
 
-    const group = within(screen.getByRole("group", { name: "Causas" }));
+    const group = within(screen.getByRole("group", { name: /^Causas/ }));
     expect(group.getAllByRole("checkbox")).toHaveLength(10);
     expect(nameField().value).toBe("");
   });
@@ -266,22 +264,6 @@ describe("InstitutionSearch", () => {
     expect(await screen.findByRole("heading", { name: "Duas Causas" })).toBeTruthy();
     expect(cause("Animais").checked).toBe(true);
     expect(requestsMade(fetchMock)).toContain(search(10, "cause_text", "&causes=animals"));
-  });
-
-  it("clears the causes marked", async () => {
-    mockFetch({
-      ...DONOR_SESSION,
-      [search(10, "cause_text", "&causes=elderly&causes=animals")]: { body: [RESULT] },
-      [search(10, "cause_text")]: { body: [{ ...RESULT, trade_name: "Sem Causas" }] },
-    });
-    const user = renderApp("/buscar?strategy=cause_text&causes=animals&causes=elderly");
-    await screen.findByRole("heading", { name: "Amigos dos Animais" });
-
-    await user.click(screen.getByRole("button", { name: "Limpar causas" }));
-
-    expect(await screen.findByRole("heading", { name: "Sem Causas" })).toBeTruthy();
-    expect(cause("Animais").checked).toBe(false);
-    expect(screen.queryByRole("button", { name: "Limpar causas" })).toBeNull();
   });
 
   it("searches the name only when it is sent", async () => {
@@ -483,29 +465,15 @@ describe("InstitutionSearch", () => {
     expect(await screen.findByText(hint)).toBeTruthy();
   });
 
-  it("sends a donor without location to the profile", async () => {
+  it("shows why a donor without location cannot search", async () => {
     mockFetch({ ...DONOR_SESSION, [search()]: { status: 422, body: { detail: NO_LOCATION } } });
 
     renderApp("/buscar");
 
     expect((await screen.findByRole("alert")).textContent).toBe(NO_LOCATION);
-    expect(screen.getByRole("link", { name: "Ir para o meu perfil" }).getAttribute("href")).toBe(
-      "/perfil",
-    );
   });
 
-  it("does not send to the profile when the API refuses the data", async () => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { status: 422, body: { detail: [] } } });
-
-    renderApp("/buscar");
-
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Alguns dados enviados são inválidos. Revise e tente novamente.",
-    );
-    expect(screen.queryByRole("link", { name: "Ir para o meu perfil" })).toBeNull();
-  });
-
-  it("shows other errors without the profile link", async () => {
+  it("shows other errors", async () => {
     mockFetch({ ...DONOR_SESSION, [search()]: { status: 500, body: {} } });
 
     renderApp("/buscar");
@@ -513,7 +481,6 @@ describe("InstitutionSearch", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "O servidor não conseguiu concluir a operação. Tente novamente.",
     );
-    expect(screen.queryByRole("link", { name: "Ir para o meu perfil" })).toBeNull();
   });
 
   it("keeps the institutions found, dimmed, while the next search loads", async () => {

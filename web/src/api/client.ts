@@ -8,8 +8,7 @@ export const API_PREFIX = "/api";
 
 const NO_CONTENT = 204;
 const NO_CONNECTION_MESSAGE = "Não foi possível falar com o servidor. Verifique sua conexão.";
-export const INVALID_DATA_MESSAGE =
-  "Alguns dados enviados são inválidos. Revise e tente novamente.";
+const INVALID_DATA_MESSAGE = "Alguns dados enviados são inválidos. Revise e tente novamente.";
 const SERVER_FAILURE_MESSAGE = "O servidor não conseguiu concluir a operação. Tente novamente.";
 
 async function errorFrom(response: Response): Promise<FriendlyError> {

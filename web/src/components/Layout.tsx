@@ -7,6 +7,14 @@ import { ErrorMessage } from "./ErrorMessage";
 import { Logo } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 
+function Separator() {
+  return (
+    <span aria-hidden="true" className="hidden sm:inline">
+      |
+    </span>
+  );
+}
+
 export function Layout() {
   const { role, setUser } = useAuth();
   const { errorMessage, pending, run } = useAction();
@@ -19,17 +27,17 @@ export function Layout() {
             <Logo />
           </Link>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-            <nav className="flex gap-3">
+            <nav className="flex flex-wrap gap-x-3 whitespace-nowrap">
               <Link to={routes.dashboard} className="hover:underline">
                 Início
               </Link>
-              <span aria-hidden="true">|</span>
+              <Separator />
               <Link to={routes.profile} className="hover:underline">
                 Meu perfil
               </Link>
               {role === "donor" && (
                 <>
-                  <span aria-hidden="true">|</span>
+                  <Separator />
                   <Link to={routes.search} className="hover:underline">
                     Buscar instituições
                   </Link>
@@ -37,13 +45,13 @@ export function Layout() {
               )}
               {role === "manager" && (
                 <>
-                  <span aria-hidden="true">|</span>
+                  <Separator />
                   <Link to={routes.institutions} className="hover:underline">
                     Minhas instituições
                   </Link>
                 </>
               )}
-              <span aria-hidden="true">|</span>
+              <Separator />
               <button
                 type="button"
                 disabled={pending}

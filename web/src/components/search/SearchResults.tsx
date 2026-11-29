@@ -1,34 +1,11 @@
-import { Link } from "react-router";
-import { INVALID_DATA_MESSAGE } from "../../api/client";
 import { MAX_SEARCH_RADIUS_KM, type SearchFilters, type SearchResult } from "../../api/search";
-import { FriendlyError, friendlyMessage } from "../../errors";
+import { friendlyMessage } from "../../errors";
 import type { SearchState, SearchView } from "../../hooks/useInstitutionSearch";
-import { routes } from "../../routes";
 import { SecondaryButton } from "../Button";
 import { ErrorMessage } from "../ErrorMessage";
 import { ResultCard } from "./ResultCard";
 
-const UNPROCESSABLE = 422;
 const BOX_CLASS = "rounded-lg border border-slate-200 bg-white p-8 text-center";
-
-function SearchError({ error }: Readonly<{ error: unknown }>) {
-  // Only a donor without location gets a 422 with a message of the API.
-  const needsLocation =
-    error instanceof FriendlyError &&
-    error.httpStatus === UNPROCESSABLE &&
-    error.message !== INVALID_DATA_MESSAGE;
-
-  return (
-    <div className="space-y-2">
-      <ErrorMessage message={friendlyMessage(error)} />
-      {needsLocation && (
-        <Link to={routes.profile} className="font-semibold text-sky-800 underline">
-          Ir para o meu perfil
-        </Link>
-      )}
-    </div>
-  );
-}
 
 function emptyHint(filters: SearchFilters): string {
   const canGrow = filters.maxDistanceKm < MAX_SEARCH_RADIUS_KM;
@@ -113,6 +90,6 @@ export function SearchResults({ view, filters }: Readonly<SearchResultsProps>) {
   if (!state || (loading && !hasResults(state))) {
     return <output className={`block text-slate-500 ${BOX_CLASS}`}>Buscando instituições…</output>;
   }
-  if ("error" in state) return <SearchError error={state.error} />;
+  if ("error" in state) return <ErrorMessage message={friendlyMessage(state.error)} />;
   return <FoundResults state={state} view={view} filters={filters} />;
 }
