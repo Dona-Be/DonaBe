@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, mockFetch, renderApp, requestsMade } from "./helpers";
 import {
   answerRequest,
+  found,
   names,
   numbered,
   RESULT,
@@ -17,8 +18,8 @@ describe("InstitutionSearch pages", () => {
     const firstPage = numbered(1, 20);
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: firstPage },
-      [secondPage(search())]: { body: [firstPage[19], ...numbered(21, 21)] },
+      [search()]: { body: found(firstPage, true) },
+      [secondPage(search())]: { body: found([firstPage[19], ...numbered(21, 21)]) },
     });
     const user = renderApp("/buscar");
     await screen.findByRole("heading", { name: "Instituição 20" });
@@ -34,8 +35,8 @@ describe("InstitutionSearch pages", () => {
   it("keeps offering more while the pages come full", async () => {
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: numbered(1, 20) },
-      [secondPage(search())]: { body: numbered(21, 40) },
+      [search()]: { body: found(numbered(1, 20), true) },
+      [secondPage(search())]: { body: found(numbered(21, 40), true) },
     });
     const user = renderApp("/buscar");
     await screen.findByRole("heading", { name: "Instituição 20" });
@@ -53,9 +54,9 @@ describe("InstitutionSearch pages", () => {
     });
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: numbered(1, 20) },
+      [search()]: { body: found(numbered(1, 20), true) },
       [search(10, "best_match")]: {
-        body: [{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }],
+        body: found([{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }]),
       },
     });
     answerRequest(secondPage(search()), () => late);
@@ -68,7 +69,7 @@ describe("InstitutionSearch pages", () => {
     await screen.findByRole("heading", { name: "Outra Busca" });
     await user.click(strategy("Mais próximas"));
     await screen.findByRole("heading", { name: "Instituição 20" });
-    answerSecondPage(Response.json(numbered(21, 40)));
+    answerSecondPage(Response.json(found(numbered(21, 40), true)));
     await settled();
 
     expect(names()).toHaveLength(20);
@@ -76,7 +77,7 @@ describe("InstitutionSearch pages", () => {
   });
 
   it("does not offer more when the page is not full", async () => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { body: numbered(1, 19) } });
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found(numbered(1, 19)) } });
 
     renderApp("/buscar");
 
@@ -87,7 +88,7 @@ describe("InstitutionSearch pages", () => {
   it("keeps the list when loading more fails", async () => {
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: numbered(1, 20) },
+      [search()]: { body: found(numbered(1, 20), true) },
       [secondPage(search())]: { status: 500, body: {} },
     });
     const user = renderApp("/buscar");
@@ -105,10 +106,10 @@ describe("InstitutionSearch pages", () => {
   it("starts from the first page when a filter changes", async () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: numbered(1, 20) },
-      [secondPage(search())]: { body: numbered(21, 25) },
+      [search()]: { body: found(numbered(1, 20), true) },
+      [secondPage(search())]: { body: found(numbered(21, 25)) },
       [search(10, "best_match")]: {
-        body: [{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }],
+        body: found([{ ...RESULT, trade_name: "Outra Busca", score: 15, match_reasons: [] }]),
       },
     });
     const user = renderApp("/buscar");

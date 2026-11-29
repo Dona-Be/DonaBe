@@ -1,13 +1,13 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, mockFetch, renderApp, requestsMade } from "./helpers";
-import { cause, nameField, RESULT, search, strategy } from "./search";
+import { cause, found, nameField, RESULT, search, strategy } from "./search";
 
 describe("InstitutionSearch filters", () => {
   it("reads the strategy from the address", async () => {
     mockFetch({
       ...DONOR_SESSION,
-      [search(10, "best_match")]: { body: [{ ...RESULT, score: 20, match_reasons: [] }] },
+      [search(10, "best_match")]: { body: found([{ ...RESULT, score: 20, match_reasons: [] }]) },
     });
 
     renderApp("/buscar?strategy=best_match");
@@ -17,7 +17,7 @@ describe("InstitutionSearch filters", () => {
   });
 
   it("ignores an unknown strategy in the address", async () => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { body: [RESULT] } });
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found([RESULT]) } });
 
     renderApp("/buscar?strategy=unknown");
 
@@ -28,8 +28,8 @@ describe("InstitutionSearch filters", () => {
   it("shows the causes and the name only in the search by cause or name", async () => {
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: [RESULT] },
-      [search(10, "cause_text")]: { body: [RESULT] },
+      [search()]: { body: found([RESULT]) },
+      [search(10, "cause_text")]: { body: found([RESULT]) },
     });
     const user = renderApp("/buscar");
     await screen.findByRole("heading", { name: "Amigos dos Animais" });
@@ -46,10 +46,10 @@ describe("InstitutionSearch filters", () => {
   it("searches the causes marked, in the order of the list", async () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search(10, "cause_text")]: { body: [RESULT] },
-      [search(10, "cause_text", "&causes=animals")]: { body: [RESULT] },
+      [search(10, "cause_text")]: { body: found([RESULT]) },
+      [search(10, "cause_text", "&causes=animals")]: { body: found([RESULT]) },
       [search(10, "cause_text", "&causes=elderly&causes=animals")]: {
-        body: [{ ...RESULT, trade_name: "Duas Causas" }],
+        body: found([{ ...RESULT, trade_name: "Duas Causas" }]),
       },
     });
     const user = renderApp("/buscar?strategy=cause_text");
@@ -66,9 +66,9 @@ describe("InstitutionSearch filters", () => {
   it("searches the name only when it is sent", async () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search(10, "cause_text")]: { body: [RESULT] },
-      [search(10, "cause_text", "&q=lar")]: { body: [{ ...RESULT, trade_name: "Lar" }] },
-      [search(10, "cause_text", "&q=saude")]: { body: [{ ...RESULT, trade_name: "Saúde" }] },
+      [search(10, "cause_text")]: { body: found([RESULT]) },
+      [search(10, "cause_text", "&q=lar")]: { body: found([{ ...RESULT, trade_name: "Lar" }]) },
+      [search(10, "cause_text", "&q=saude")]: { body: found([{ ...RESULT, trade_name: "Saúde" }]) },
     });
     const user = renderApp("/buscar?strategy=cause_text");
     await screen.findByRole("heading", { name: "Amigos dos Animais" });
@@ -94,8 +94,8 @@ describe("InstitutionSearch filters", () => {
     const chosen = "&causes=animals&q=lar";
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search(10, "cause_text", chosen)]: { body: [RESULT] },
-      [search()]: { body: [{ ...RESULT, trade_name: "Sem Filtro" }] },
+      [search(10, "cause_text", chosen)]: { body: found([RESULT]) },
+      [search()]: { body: found([{ ...RESULT, trade_name: "Sem Filtro" }]) },
     });
     const user = renderApp(`/buscar?strategy=cause_text${chosen}`);
     await screen.findByRole("heading", { name: "Amigos dos Animais" });
@@ -116,7 +116,7 @@ describe("InstitutionSearch filters", () => {
     const name = "a".repeat(200);
     mockFetch({
       ...DONOR_SESSION,
-      [search(10, "cause_text", `&causes=animals&q=${name}`)]: { body: [RESULT] },
+      [search(10, "cause_text", `&causes=animals&q=${name}`)]: { body: found([RESULT]) },
     });
 
     renderApp(`/buscar?strategy=cause_text&causes=unknown&causes=animals&q=${name}a`);

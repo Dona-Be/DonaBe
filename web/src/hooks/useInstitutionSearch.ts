@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  SEARCH_PAGE_SIZE,
   searchInstitutions,
   searchQueryOf,
   type SearchFilters,
@@ -28,16 +27,6 @@ export interface SearchView {
   moreError: unknown;
 }
 
-function pageOf(
-  query: string,
-  results: SearchResult[],
-  page: number,
-  lastPage: SearchResult[],
-): SearchState {
-  // The API sends no total, so a full last page means there may be more.
-  return { query, results, page, hasMore: lastPage.length === SEARCH_PAGE_SIZE };
-}
-
 export function useInstitutionSearch(filters: SearchFilters): SearchView {
   // A search runs again only when what the API gets changes.
   const query = searchQueryOf(filters);
@@ -47,8 +36,8 @@ export function useInstitutionSearch(filters: SearchFilters): SearchView {
   useEffect(() => {
     let active = true;
     searchInstitutions(query, 1)
-      .then((results) => {
-        if (active) setState(pageOf(query, results, 1, results));
+      .then(({ results, has_more }) => {
+        if (active) setState({ query, results, page: 1, hasMore: has_more });
       })
       .catch((error: unknown) => {
         if (active) setState({ query, error });
@@ -68,7 +57,12 @@ export function useInstitutionSearch(filters: SearchFilters): SearchView {
         // Only onto the state it was asked for: the filters may have changed.
         setState((current) =>
           current === base
-            ? pageOf(query, withoutRepeated(results, next), page + 1, next)
+            ? {
+                query,
+                results: withoutRepeated(results, next.results),
+                page: page + 1,
+                hasMore: next.has_more,
+              }
             : current,
         );
       })

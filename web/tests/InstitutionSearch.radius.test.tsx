@@ -1,14 +1,14 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, mockFetch, renderApp, requestsMade } from "./helpers";
-import { RESULT, search, slider, strategy } from "./search";
+import { found, RESULT, search, slider, strategy } from "./search";
 
 describe("InstitutionSearch radius", () => {
   it("searches again with the radius the slider rests on", async () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: [RESULT] },
-      [search(5)]: { body: [{ ...RESULT, trade_name: "Mais Perto" }] },
+      [search()]: { body: found([RESULT]) },
+      [search(5)]: { body: found([{ ...RESULT, trade_name: "Mais Perto" }]) },
     });
     renderApp("/buscar");
     await screen.findByRole("heading", { name: "Amigos dos Animais" });
@@ -23,7 +23,7 @@ describe("InstitutionSearch radius", () => {
   });
 
   it("reads the radius from the address into a 1 to 20 km slider", async () => {
-    mockFetch({ ...DONOR_SESSION, [search(3)]: { body: [RESULT] } });
+    mockFetch({ ...DONOR_SESSION, [search(3)]: { body: found([RESULT]) } });
 
     renderApp("/buscar?max_distance_km=3");
 
@@ -36,8 +36,8 @@ describe("InstitutionSearch radius", () => {
   it("goes back to the default radius from the menu link", async () => {
     mockFetch({
       ...DONOR_SESSION,
-      [search()]: { body: [RESULT] },
-      [search(15)]: { body: [{ ...RESULT, trade_name: "Mais Longe" }] },
+      [search()]: { body: found([RESULT]) },
+      [search(15)]: { body: found([{ ...RESULT, trade_name: "Mais Longe" }]) },
     });
     const user = renderApp("/buscar");
     await screen.findByRole("heading", { name: "Amigos dos Animais" });
@@ -51,7 +51,7 @@ describe("InstitutionSearch radius", () => {
   });
 
   it.each(["0", "21", "2.5", "abc"])("ignores the radius %s in the address", async (km) => {
-    mockFetch({ ...DONOR_SESSION, [search()]: { body: [RESULT] } });
+    mockFetch({ ...DONOR_SESSION, [search()]: { body: found([RESULT]) } });
 
     renderApp(`/buscar?max_distance_km=${km}`);
 
@@ -62,8 +62,8 @@ describe("InstitutionSearch radius", () => {
   it("keeps the radius when the strategy changes", async () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
-      [search(3)]: { body: [RESULT] },
-      [search(3, "cause_text")]: { body: [{ ...RESULT, trade_name: "Por Causa" }] },
+      [search(3)]: { body: found([RESULT]) },
+      [search(3, "cause_text")]: { body: found([{ ...RESULT, trade_name: "Por Causa" }]) },
     });
     const user = renderApp("/buscar?max_distance_km=3");
     await screen.findByRole("heading", { name: "Amigos dos Animais" });

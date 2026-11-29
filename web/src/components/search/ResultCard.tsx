@@ -1,9 +1,12 @@
 import { Link } from "react-router";
+import type { InstitutionVerdict } from "../../api/institutions";
 import type { SearchResult } from "../../api/search";
 import { causeLabels } from "../../causes";
 import { formatDistance } from "../../format";
 import { institutionTypeLabels } from "../../pages/institutionLabels";
 import { routes } from "../../routes";
+
+const VERIFIED_VERDICTS = new Set<InstitutionVerdict>(["likely_charity", "nonprofit"]);
 
 // A CSS check with an empty alternative text, so screen readers skip it.
 const CHECKED_ITEM_CLASS =
@@ -44,11 +47,14 @@ function CardHeader({ result }: Readonly<{ result: SearchResult }>) {
         </h2>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
           <span>{institutionTypeLabels[result.type]}</span>
-          <span aria-hidden="true">·</span>
-          {/* The search returns only verified CNPJs. */}
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
-            CNPJ verificado
-          </span>
+          {VERIFIED_VERDICTS.has(result.verdict) && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                CNPJ verificado
+              </span>
+            </>
+          )}
         </p>
       </div>
       <p className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700">
