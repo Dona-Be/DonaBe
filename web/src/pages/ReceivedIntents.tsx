@@ -130,7 +130,9 @@ export function ReceivedIntents() {
             >
               <div>
                 <h2 className="text-xl font-bold">{institutionName(intent)}</h2>
-                <p className="text-slate-600">Necessidade #{intent.need_id}</p>
+                <p className="text-slate-600">
+                  Necessidade de {intent.need_title.toLocaleLowerCase("pt-BR")}
+                </p>
                 <p>Status: {statusLabels[intent.status].replace(/s$/, "")}</p>
                 {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
                 {intent.scheduled_for && (

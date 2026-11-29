@@ -31,6 +31,7 @@ describe("ReceivedIntents", () => {
 
     expect(await screen.findByRole("heading", { name: "Interesses recebidos" })).toBeTruthy();
     expect(screen.getByRole("list", { name: "Lista de interesses" })).toBeTruthy();
+    expect(screen.getByText("Necessidade de cobertores")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Em contato" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Confirmar recebimento" })).toBeNull();
   });
