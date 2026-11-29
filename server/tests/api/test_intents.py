@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from src.domain.enums import DonationIntentStatus, NeedStatus, NotificationType
+from src.domain.enums import DonationIntentStatus, NeedStatus, NotificationType, Verdict
 from src.models.user import Donor
 from tests.models.helpers import notices, owned_need, register_intent, save_donor, save_need
 
@@ -86,6 +86,21 @@ def test_a_need_no_longer_open_refuses_a_new_interest(
     assert response.json() == {
         "detail": "A necessidade não está aberta para receber intenções de doação."
     }
+
+
+@pytest.mark.parametrize("verdict", [Verdict.INACTIVE, Verdict.UNLIKELY])
+def test_an_institution_hidden_from_the_search_refuses_a_new_interest(
+    donor_client: TestClient, db_session: Session, verdict: Verdict
+) -> None:
+    need = save_need(db_session)
+    need.institution.verdict = verdict
+    db_session.commit()
+
+    response = donor_client.post(f"/api/needs/{need.id}/intents")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Instituição não encontrada."}
+    assert donor_client.get("/api/intents/me").json() == []
 
 
 def test_the_donor_lists_only_their_own_interests_newest_first(

@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from src.domain.enums import NeedStatus
+from src.domain.enums import NeedStatus, Verdict
 from tests.api.helpers import INSTITUTION_NAME, INSTITUTION_PHONE
 from tests.models.helpers import new_institution, save_need
 
@@ -93,6 +93,20 @@ def test_an_institution_without_phone_gives_an_empty_contact(
 
 def test_a_missing_institution_has_no_contact(donor_client: TestClient) -> None:
     response = donor_client.get(institution_contact(999))
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Instituição não encontrada."}
+
+
+@pytest.mark.parametrize("verdict", [Verdict.INACTIVE, Verdict.UNLIKELY])
+def test_an_institution_hidden_from_the_search_has_no_contact(
+    donor_client: TestClient, db_session: Session, verdict: Verdict
+) -> None:
+    need = save_need(db_session)
+    need.institution.verdict = verdict
+    db_session.commit()
+
+    response = donor_client.get(institution_contact(need.institution_id, need.id))
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Instituição não encontrada."}

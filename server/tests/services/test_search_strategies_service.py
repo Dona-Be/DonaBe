@@ -80,8 +80,9 @@ def test_counts_the_open_needs_of_the_page_only_in_one_call() -> None:
     needs = FakeNeedRepository({1: 4, 3: 2})
     service = InstitutionSearchService(repository, needs)
 
-    results = service.search(make_donor(), "best_match", FILTERS, SearchPage(number=1, size=2))
+    found = service.search(make_donor(), "best_match", FILTERS, SearchPage(number=1, size=2))
 
     # best_match scores all three candidates, but only the page is counted.
     assert needs.calls == [[1, 2]]
-    assert [result.open_needs_count for result in results.results] == [4, 0]
+    assert [result.open_needs_count for result in found.results] == [4, 0]
+    assert found.has_more is True
