@@ -5,7 +5,7 @@ import { formatDistance } from "../../format";
 import { institutionTypeLabels, institutionVerdictLabels } from "../../pages/institutionLabels";
 import { routes } from "../../routes";
 
-// A check drawn by CSS with an empty alternative text, so screen readers skip it.
+// A CSS check with an empty alternative text, so screen readers skip it.
 const CHECKED_ITEM_CLASS =
   "relative pl-5 before:absolute before:left-0 before:font-bold before:content-['✓'_/_'']";
 
@@ -15,7 +15,6 @@ function openNeedsText(count: number): string {
   return `${String(count)} necessidades abertas`;
 }
 
-// Only best_match scores the institutions and explains the score.
 function MatchDetails({ score, reasons }: Readonly<{ score: number; reasons: string[] }>) {
   return (
     <div className="mt-4 rounded-lg bg-sky-50 p-3 ring-1 ring-sky-100">
@@ -46,7 +45,7 @@ function CardHeader({ result }: Readonly<{ result: SearchResult }>) {
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
           <span>{institutionTypeLabels[result.type]}</span>
           <span aria-hidden="true">·</span>
-          {/* The search hides inactive and unlikely CNPJs, so every result was verified. */}
+          {/* The search returns only verified CNPJs. */}
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
             CNPJ verificado
           </span>

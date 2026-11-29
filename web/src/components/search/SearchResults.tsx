@@ -12,7 +12,7 @@ const UNPROCESSABLE = 422;
 const BOX_CLASS = "rounded-lg border border-slate-200 bg-white p-8 text-center";
 
 function SearchError({ error }: Readonly<{ error: unknown }>) {
-  // The API refuses a donor without location with a 422 that explains it, unlike a 422 of data.
+  // Only a donor without location gets a 422 with a message of the API.
   const needsLocation =
     error instanceof FriendlyError &&
     error.httpStatus === UNPROCESSABLE &&
@@ -66,10 +66,8 @@ function ResultList({
   );
 }
 
-type FoundState = SearchState & { results: SearchResult[]; hasMore: boolean };
-
-function hasResults(state: SearchState | null): state is FoundState {
-  return state !== null && "results" in state && state.results.length > 0;
+function hasResults(state: SearchState): boolean {
+  return "results" in state && state.results.length > 0;
 }
 
 function LoadMore({ view }: Readonly<{ view: SearchView }>) {
@@ -92,7 +90,7 @@ interface FoundResultsProps {
 function FoundResults({ state, view, filters }: Readonly<FoundResultsProps>) {
   const { loading } = view;
 
-  // While new filters load, the institutions found before stay, dimmed, so the page does not jump.
+  // Older results stay, dimmed, so the page does not jump while loading.
   return (
     <div
       aria-busy={loading}

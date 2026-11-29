@@ -2,11 +2,10 @@ import { causes as allCauses, type Cause } from "../causes";
 import { get } from "./client";
 import type { InstitutionType, InstitutionVerdict } from "./institutions";
 
-// The API accepts a radius up to 20 km and searches 10 km when none is given.
+// The limits and defaults of the search API.
 export const MIN_SEARCH_RADIUS_KM = 1;
 export const MAX_SEARCH_RADIUS_KM = 20;
 export const DEFAULT_SEARCH_RADIUS_KM = 10;
-// The API answers 20 institutions per page and takes up to 200 characters of name.
 export const SEARCH_PAGE_SIZE = 20;
 export const MAX_SEARCH_TEXT_LENGTH = 200;
 
@@ -49,13 +48,12 @@ function strategyFrom(text: string | null): SearchStrategy {
   return searchStrategies.find((strategy) => strategy === text) ?? DEFAULT_SEARCH_STRATEGY;
 }
 
-// The page keeps the filters in its URL with the names of the API, so both share these two.
+// The page URL keeps the filters with the names of the API.
 export function filtersFrom(params: URLSearchParams): SearchFilters {
   return {
     strategy: strategyFrom(params.get("strategy")),
     maxDistanceKm: radiusFrom(params.get("max_distance_km")),
     causes: causesFrom(params.getAll("causes")),
-    // A longer text would be refused by the API with a 422, which the page reads as no location.
     q: (params.get("q") ?? "").trim().slice(0, MAX_SEARCH_TEXT_LENGTH),
   };
 }
@@ -70,14 +68,12 @@ export function searchParamsOf(filters: SearchFilters): URLSearchParams {
   return params;
 }
 
-// The page keeps the causes and the name in other strategies, but only cause_text uses them.
-export function apiFiltersOf(filters: SearchFilters): SearchFilters {
-  if (filters.strategy === "cause_text") return filters;
-  return { ...filters, causes: [], q: "" };
+// The page keeps the causes and the name, but only cause_text sends them.
+export function searchQueryOf(filters: SearchFilters): string {
+  const sent = filters.strategy === "cause_text" ? filters : { ...filters, causes: [], q: "" };
+  return searchParamsOf(sent).toString();
 }
 
-export function searchInstitutions(filters: SearchFilters, page: number): Promise<SearchResult[]> {
-  const params = searchParamsOf(apiFiltersOf(filters));
-  params.set("page", String(page));
-  return get<SearchResult[]>(`/institutions/search?${params.toString()}`);
+export function searchInstitutions(query: string, page: number): Promise<SearchResult[]> {
+  return get<SearchResult[]>(`/institutions/search?${query}&page=${String(page)}`);
 }

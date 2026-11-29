@@ -28,7 +28,7 @@ const SEGMENT_CLASS =
   "flex-1 cursor-pointer rounded-md px-2 py-2 text-center text-sm text-slate-600 transition " +
   "duration-200 hover:text-slate-900 has-checked:bg-white has-checked:font-semibold has-checked:text-sky-900 " +
   `has-checked:shadow-sm ${FOCUS_RING_CLASS}`;
-// A checked tag shows a ✓ with an empty alternative text, so screen readers only say the cause.
+// A checked tag shows a ✓ that screen readers skip.
 const TAG_CLASS =
   "cursor-pointer select-none rounded-full border border-slate-300 bg-white px-3 py-1 text-xs " +
   "transition-colors duration-200 " +
@@ -36,11 +36,10 @@ const TAG_CLASS =
   "has-checked:bg-sky-700 has-checked:text-white has-checked:before:content-['✓_'_/_''] " +
   FOCUS_RING_CLASS;
 
-// Dragging the slider passes many values; only the one it rests on is searched.
+// Only the value the slider rests on is searched.
 const RADIUS_COMMIT_DELAY_MS = 400;
 
-// What the donor is changing, until it is applied. It follows the value again when the value
-// changes elsewhere, such as the menu link opening the search without filters.
+// The donor's change until applied; it follows changes made elsewhere.
 function useDraft<Value>(value: Value): [Value, (draft: Value) => void] {
   const [draft, setDraft] = useState({ from: value, current: value });
   const current = draft.from === value ? draft.current : value;
@@ -122,7 +121,7 @@ function RadiusField({ value, onCommit }: Readonly<RadiusFieldProps>) {
         }}
         className="min-w-0 flex-1 cursor-pointer accent-sky-700"
       />
-      {/* The slider already tells its value to screen readers, through aria-valuetext. */}
+      {/* The slider tells its value through aria-valuetext. */}
       <span
         aria-hidden="true"
         className="w-16 shrink-0 rounded-md bg-slate-100 py-1 text-center text-sm font-semibold"
@@ -153,7 +152,7 @@ function NameField({ value, onSubmit }: Readonly<NameFieldProps>) {
       <label htmlFor={id} className={`mb-1 block ${FIELD_LABEL_CLASS}`}>
         Nome da instituição
       </label>
-      {/* One border around the field and the button, so focusing the field outlines both. */}
+      {/* One border, so focusing the field outlines the button too. */}
       <div className="group flex h-11 overflow-hidden rounded-lg border border-slate-400 transition-colors duration-200 focus-within:border-sky-700 focus-within:ring-1 focus-within:ring-sky-700">
         <input
           id={id}

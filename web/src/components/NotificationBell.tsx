@@ -12,6 +12,7 @@ import { friendlyMessage } from "../errors";
 import { formatRelativeTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useUnreadCount } from "../hooks/useUnreadCount";
+import { withoutRepeated } from "../lists";
 import { routes } from "../routes";
 import type { Role } from "../types/user";
 import { ErrorMessage } from "./ErrorMessage";
@@ -44,12 +45,6 @@ function BellIcon() {
 function bellLabel(count: number): string {
   if (count === 0) return "Notificações";
   return count === 1 ? "Notificações, 1 não lida" : `Notificações, ${String(count)} não lidas`;
-}
-
-function withoutRepeated(current: Notification[], next: Notification[]): Notification[] {
-  // A notification created between two pages pushes the older ones to the next page.
-  const known = new Set(current.map(({ id }) => id));
-  return [...current, ...next.filter(({ id }) => !known.has(id))];
 }
 
 function markedAsRead(notification: Notification): Notification {

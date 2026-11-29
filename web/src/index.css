@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Keeps the room of the scrollbar, so the page does not shift sideways when the content grows. */
+/* Keeps the scrollbar's room, so the page does not shift sideways. */
 html {
   scrollbar-gutter: stable;
 }

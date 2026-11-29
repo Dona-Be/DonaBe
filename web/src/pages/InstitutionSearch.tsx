@@ -5,7 +5,7 @@ import { SearchResults } from "../components/search/SearchResults";
 import { useInstitutionSearch } from "../hooks/useInstitutionSearch";
 
 export function InstitutionSearch() {
-  // The filters live in the URL, so going back from an institution keeps the same search.
+  // The URL keeps the filters, so going back keeps the search.
   const [params, setParams] = useSearchParams();
   const filters = filtersFrom(params);
   const view = useInstitutionSearch(filters);
