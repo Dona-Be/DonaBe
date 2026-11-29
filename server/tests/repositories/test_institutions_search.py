@@ -65,7 +65,10 @@ def test_list_within_measures_the_radius_in_km_and_pages_by_distance(
 ) -> None:
     repository = SqlAlchemyInstitutionRepository(db_session)
 
-    assert names(repository.list_within(donor.id, 4, SearchPage(number=1, size=1))) == [SAUDE]
+    assert names(repository.list_within(donor.id, 4, SearchPage(number=1, size=1))) == [
+        SAUDE,
+        ABRIGO,
+    ]
     assert names(repository.list_within(donor.id, 4, SearchPage(number=2, size=1))) == [ABRIGO]
     assert names(repository.list_within(donor.id, 4, SearchPage(number=3, size=1))) == []
 

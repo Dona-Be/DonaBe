@@ -30,7 +30,7 @@ class FakeInstitutionRepository:
         self.calls.append((donor_id, radius_km, page, causes, name))
         if page is None:
             return self.rows
-        return self.rows[page.offset : page.offset + page.size]
+        return self.rows[page.offset : page.offset + page.limit]
 
     def list_match_candidates(self, donor_id: int, radius_km: float) -> Iterator[SimpleNamespace]:
         self.calls.append((donor_id, radius_km))

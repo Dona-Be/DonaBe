@@ -55,7 +55,7 @@ class ContactService:
 
     def for_institution(self, donor: Donor, institution_id: int, need_id: int) -> Contact:
         institution = self._institutions.find_by_id(institution_id)
-        if institution is None:
+        if institution is None or institution.is_hidden_from(donor):
             raise InstitutionNotFoundError()
         need = self._needs.find_by_id(need_id)
         if need is None or need.institution_id != institution.id:

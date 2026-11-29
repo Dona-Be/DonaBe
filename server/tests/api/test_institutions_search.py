@@ -28,7 +28,7 @@ def test_lists_the_visible_institutions_within_10_km_nearest_first_by_default(
 
     assert response.status_code == 200
     assert names(response) == [SAUDE, ABRIGO, LAR]
-    closest = response.json()[0]
+    closest = response.json()["results"][0]
     assert closest.pop("distance_km") == pytest.approx(0.5, abs=0.01)
     assert closest == {
         "id": 3,
@@ -79,7 +79,7 @@ def test_each_page_has_20_institutions(
 
     assert names(first_page) == [name for name, *_ in nearest_first[:20]]
     assert names(second_page) == ["Instituição 20"]
-    assert past_the_end.json() == []
+    assert past_the_end.json() == {"results": [], "has_more": False}
 
 
 @pytest.mark.parametrize(

@@ -53,8 +53,9 @@ class NeedService:
         self, institution_id: int, user: User | None, status: NeedStatus | None
     ) -> list[Need]:
         institution = self._find_institution(institution_id)
-        is_owner = isinstance(user, Manager) and institution.manager_id == user.id
-        if is_owner:
+        if institution.is_hidden_from(user):
+            raise InstitutionNotFoundError()
+        if institution.is_managed_by(user):
             return self._repository.list_by_institution(institution_id, status)
         if status is not None and status is not NeedStatus.OPEN:
             return []

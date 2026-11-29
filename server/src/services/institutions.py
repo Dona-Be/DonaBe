@@ -12,7 +12,7 @@ from src.domain.exceptions import (
     NotInstitutionManagerError,
 )
 from src.models.institution import Institution
-from src.models.user import Manager
+from src.models.user import Manager, User
 from src.repositories.institutions import InstitutionRepository
 from src.services.cnpj import CnpjService
 from src.services.institution_factory import InstitutionFactory
@@ -56,6 +56,12 @@ class InstitutionService:
     def find(self, institution_id: int) -> Institution:
         institution = self._repository.find_by_id(institution_id)
         if institution is None:
+            raise InstitutionNotFoundError()
+        return institution
+
+    def find_public(self, institution_id: int, user: User | None) -> Institution:
+        institution = self.find(institution_id)
+        if institution.is_hidden_from(user):
             raise InstitutionNotFoundError()
         return institution
 

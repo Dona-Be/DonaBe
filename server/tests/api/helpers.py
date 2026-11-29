@@ -141,4 +141,4 @@ def register(client: TestClient, cnpj: str = AACD_TAX_ID, **details: Any) -> htt
 
 
 def names(response: httpx2.Response) -> list[str]:
-    return [found["legal_name"] for found in response.json()]
+    return [found["legal_name"] for found in response.json()["results"]]

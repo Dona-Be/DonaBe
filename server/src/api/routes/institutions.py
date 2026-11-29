@@ -2,7 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from src.api.authentication import CurrentDonor, CurrentManager, get_current_manager
+from src.api.authentication import (
+    CurrentDonor,
+    CurrentManager,
+    CurrentUserIfAny,
+    get_current_manager,
+)
 from src.api.dependencies import InstitutionSearchServiceDep, InstitutionServiceDep
 from src.api.parameters import DatabaseId
 from src.api.rate_limits import limit_cep_lookups, limit_cnpj_lookups
@@ -13,6 +18,7 @@ from src.schemas.institution import (
     InstitutionPage,
     InstitutionPreview,
     InstitutionSearch,
+    InstitutionSearchPage,
     InstitutionSearchResult,
     NewInstitution,
     PublicInstitution,
@@ -83,18 +89,23 @@ def search_institutions(
     donor: CurrentDonor,
     service: InstitutionSearchServiceDep,
     search: Annotated[InstitutionSearch, Query()],
-) -> list[InstitutionSearchResult]:
-    results = service.search(donor, search.strategy, search.filters(), SearchPage(search.page))
-    return [search_response(result) for result in results]
+) -> InstitutionSearchPage:
+    found = service.search(donor, search.strategy, search.filters(), SearchPage(search.page))
+    return InstitutionSearchPage(
+        results=[search_response(result) for result in found.results], has_more=found.has_more
+    )
 
 
 @router.get(
     "/{institution_id}",
     response_model=InstitutionPage,
     summary="Read the public page of an institution",
+    description="Hidden verdicts answer 404, except to the institution's manager.",
 )
-def read_institution(institution_id: DatabaseId, service: InstitutionServiceDep) -> Institution:
-    return service.find(institution_id)
+def read_institution(
+    institution_id: DatabaseId, service: InstitutionServiceDep, user: CurrentUserIfAny
+) -> Institution:
+    return service.find_public(institution_id, user)
 
 
 @router.patch(

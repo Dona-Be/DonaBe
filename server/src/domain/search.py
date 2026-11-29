@@ -23,3 +23,8 @@ class SearchPage:
     @property
     def offset(self) -> int:
         return (self.number - 1) * self.size
+
+    @property
+    def limit(self) -> int:
+        # One row past the page tells whether another page follows
+        return self.size + 1
