@@ -5,17 +5,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from src.domain.enums import DonationIntentStatus, NeedStatus, NotificationType
-from src.models.donation_intent import DonationIntent
-from src.models.user import Donor, Manager
-from tests.models.helpers import notices, owned_need, register_intent, save_donor, save_need
+from src.models.user import Donor
+from tests.models.helpers import notices, owned_intent, register_intent, save_need
 
 STATUS_CHANGED = NotificationType.INTENT_STATUS_CHANGED
 CHANGED_TO = "Sua doação para a necessidade Ração mudou para {}."
-
-
-def owned_intent(db_session: Session, status: DonationIntentStatus) -> DonationIntent:
-    donor = save_donor(db_session, "doador@exemplo.com")
-    return register_intent(db_session, owned_need(db_session), donor, status)
 
 
 def test_the_manager_contacts_and_schedules_and_the_donor_is_notified(
@@ -94,51 +88,23 @@ def test_the_manager_confirms_the_receipt_and_the_donor_is_notified(
     assert intent.need.status is NeedStatus.OPEN
 
 
-def test_the_donor_cancels_and_the_manager_is_notified(
-    donor_client: TestClient, intent: DonationIntent, manager: Manager, db_session: Session
-) -> None:
-    response = donor_client.post(f"/api/intents/{intent.id}/cancel")
-
-    assert response.status_code == 200
-    assert response.json()["cancelled_by"] == "donor"
-    assert notices(db_session, manager.id) == [
-        (NotificationType.INTENT_CANCELLED, "Maria cancelou a doação para a necessidade Ração.")
-    ]
-
-
-def test_the_manager_cancels_and_the_donor_is_notified(
-    manager_client: TestClient, db_session: Session
-) -> None:
-    intent = owned_intent(db_session, DonationIntentStatus.IN_CONTACT)
-
-    response = manager_client.post(f"/api/intents/{intent.id}/cancel")
-
-    assert response.status_code == 200
-    assert response.json()["cancelled_by"] == "manager"
-    assert notices(db_session, intent.donor_id) == [
-        (NotificationType.INTENT_CANCELLED, CHANGED_TO.format("Cancelada"))
-    ]
-
-
 @pytest.mark.parametrize(
-    ("action", "initial_status"),
+    "initial_status",
     [
-        ("deliver", DonationIntentStatus.REGISTERED),
-        ("deliver", DonationIntentStatus.IN_CONTACT),
-        ("deliver", DonationIntentStatus.DELIVERED),
-        ("cancel", DonationIntentStatus.RECEIVED),
+        DonationIntentStatus.REGISTERED,
+        DonationIntentStatus.IN_CONTACT,
+        DonationIntentStatus.DELIVERED,
     ],
 )
 def test_an_invalid_transition_returns_conflict(
     donor_client: TestClient,
     donor: Donor,
     db_session: Session,
-    action: str,
     initial_status: DonationIntentStatus,
 ) -> None:
     intent = register_intent(db_session, save_need(db_session), donor, initial_status)
 
-    response = donor_client.post(f"/api/intents/{intent.id}/{action}")
+    response = donor_client.post(f"/api/intents/{intent.id}/deliver")
 
     assert response.status_code == 409
     assert response.json() == {

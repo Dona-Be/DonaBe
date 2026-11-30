@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,7 +14,10 @@ from tests.models.helpers import register_intent, save_donor, save_need
 
 @pytest.fixture
 def intent(db_session: Session) -> DonationIntent:
-    return register_intent(db_session, save_need(db_session), save_donor(db_session))
+    intent = register_intent(db_session, save_need(db_session), save_donor(db_session))
+    # Only the Entrega agendada message may show this date.
+    intent.scheduled_for = datetime(2030, 1, 15, 13, tzinfo=UTC)
+    return intent
 
 
 def publish(
@@ -70,7 +75,7 @@ def test_only_the_manager_is_notified_of_what_the_donor_does(
         (
             NotificationType.INTENT_STATUS_CHANGED,
             DonationIntentStatus.DELIVERY_SCHEDULED,
-            "Entrega agendada",
+            "Entrega agendada para 15/01/2030 às 10:00",
         ),
         (NotificationType.INTENT_STATUS_CHANGED, DonationIntentStatus.RECEIVED, "Recebida"),
         (NotificationType.INTENT_CANCELLED, DonationIntentStatus.CANCELLED, "Cancelada"),

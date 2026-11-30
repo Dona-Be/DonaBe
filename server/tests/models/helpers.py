@@ -111,6 +111,11 @@ def register_intent(
     return intent
 
 
+def owned_intent(db_session: Session, status: DonationIntentStatus) -> DonationIntent:
+    donor = save_donor(db_session, "doador@exemplo.com")
+    return register_intent(db_session, owned_need(db_session), donor, status)
+
+
 def notices(db_session: Session, recipient_id: int) -> list[tuple[NotificationType, str]]:
     query = select(Notification).where(Notification.recipient_id == recipient_id)
     found = db_session.scalars(query.order_by(Notification.id))
