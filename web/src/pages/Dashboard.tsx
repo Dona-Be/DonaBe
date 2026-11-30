@@ -10,19 +10,7 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { formatRelativeTime } from "../format";
 import { useIntents } from "../hooks/useIntents";
 import { routes } from "../routes";
-import { institutionName } from "./intentLabels";
-
-const statusLabels: Record<DonationIntentStatus, string> = {
-  registered: "Aguardando contato",
-  in_contact: "Em contato",
-  delivery_scheduled: "Entrega agendada",
-  delivered: "Entregue",
-  received: "Recebida",
-  cancelled: "Cancelada",
-};
-
-const activeStatuses: DonationIntentStatus[] = ["registered", "in_contact", "delivery_scheduled"];
-const completedStatuses: DonationIntentStatus[] = ["delivered", "received"];
+import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
 
 function StatCard({ label, value }: Readonly<{ label: string; value: number }>) {
   return (
@@ -76,9 +64,7 @@ function Summary({ isDonor, loading, total, active, completed }: Readonly<Summar
     <section aria-label="Resumo das doações" className="space-y-3">
       <h2 className="text-xl font-bold">Seu resumo</h2>
       {loading ? (
-        <p role="status" className="text-slate-600">
-          Carregando seu resumo…
-        </p>
+        <output className="block text-slate-600">Carregando seu resumo…</output>
       ) : (
         <dl className="grid gap-3 sm:grid-cols-3">
           <StatCard
@@ -125,7 +111,7 @@ function ActivityList({ intents }: Readonly<{ intents: DonationIntent[] }>) {
           </div>
           <div className="flex items-center gap-3 text-sm text-slate-600">
             <span className="rounded-full bg-sky-100 px-3 py-1 font-semibold text-sky-950">
-              {statusLabels[intent.status]}
+              {intentStatusLabels[intent.status]}
             </span>
             <time dateTime={intent.created_at}>{formatRelativeTime(intent.created_at)}</time>
           </div>
@@ -141,11 +127,7 @@ function ActivityContent({
   loading,
 }: Readonly<{ intents: DonationIntent[]; isDonor: boolean; loading: boolean }>) {
   if (loading) {
-    return (
-      <p role="status" className="mt-5 text-slate-600">
-        Carregando atividade…
-      </p>
-    );
+    return <output className="mt-5 block text-slate-600">Carregando atividade…</output>;
   }
   if (intents.length === 0) return <ActivityEmptyState isDonor={isDonor} />;
   return <ActivityList intents={intents} />;
@@ -155,16 +137,13 @@ interface RecentActivityProps {
   isDonor: boolean;
   intents: DonationIntent[];
   loading: boolean;
-  loadError: string | null;
 }
 
-function RecentActivity({ isDonor, intents, loading, loadError }: Readonly<RecentActivityProps>) {
+function RecentActivity({ isDonor, intents, loading }: Readonly<RecentActivityProps>) {
   const destination = isDonor ? routes.myDonations : routes.receivedIntents;
   const latestIntents = [...intents]
     .sort((first, second) => Date.parse(second.created_at) - Date.parse(first.created_at))
     .slice(0, 3);
-
-  if (loadError) return null;
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
@@ -196,20 +175,28 @@ export function Dashboard() {
   const active = isDonor
     ? intents.filter((intent) => activeStatuses.includes(intent.status)).length
     : intents.filter((intent) => intent.status === "registered").length;
+  const completedStatuses: DonationIntentStatus[] = isDonor
+    ? ["delivered", "received"]
+    : ["received"];
   const completed = intents.filter((intent) => completedStatuses.includes(intent.status)).length;
 
   return (
     <div className="space-y-6">
       <WelcomePanel name={user.name} isDonor={isDonor} />
-      {loadError && <ErrorMessage message={loadError} />}
-      <Summary
-        isDonor={isDonor}
-        loading={loading}
-        total={intents.length}
-        active={active}
-        completed={completed}
-      />
-      <RecentActivity isDonor={isDonor} intents={intents} loading={loading} loadError={loadError} />
+      {loadError ? (
+        <ErrorMessage message={loadError} />
+      ) : (
+        <>
+          <Summary
+            isDonor={isDonor}
+            loading={loading}
+            total={intents.length}
+            active={active}
+            completed={completed}
+          />
+          <RecentActivity isDonor={isDonor} intents={intents} loading={loading} />
+        </>
+      )}
     </div>
   );
 }

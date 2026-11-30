@@ -30,7 +30,7 @@ describe("MyDonations", () => {
 
     expect(await screen.findByRole("heading", { name: "Minhas doações" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Instituição" })).toBeTruthy();
-    expect(screen.getByText("Necessidade de cobertores")).toBeTruthy();
+    expect(screen.getByText("Necessidade: Cobertores")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Linha do tempo" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Marcar como entregue" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();

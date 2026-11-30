@@ -66,7 +66,7 @@ const changeTexts: Record<StatusChange, { title: string; confirm: string; done: 
 const ACTION_CLASS =
   "rounded-full border border-slate-500 px-5 py-3 font-bold hover:bg-slate-50 " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700";
-const FILTER_CLASS =
+export const FILTER_CLASS =
   "cursor-pointer rounded-full border border-slate-500 px-4 py-2 aria-pressed:border-sky-700 " +
   "aria-pressed:bg-sky-100 aria-pressed:ring-1 aria-pressed:ring-sky-700 " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700";

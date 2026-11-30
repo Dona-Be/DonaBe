@@ -19,44 +19,15 @@ export function Login() {
         </div>
 
         <div className="my-auto grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-2">
-          <section className="relative isolate flex min-h-72 flex-col justify-between overflow-hidden bg-sky-950 p-7 text-white sm:p-10 lg:min-h-[34rem] lg:p-12">
-            <div
-              aria-hidden="true"
-              className="absolute -top-28 -right-20 -z-10 size-80 rounded-full border-[40px] border-sky-800/40"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute right-8 bottom-16 -z-10 size-36 rounded-full bg-sky-800/40 blur-2xl"
-            />
-            <div className="mt-12 max-w-lg lg:mt-0">
-              <h1 className="text-4xl leading-tight font-extrabold sm:text-5xl">
+          <section className="bg-sky-950 p-7 text-white sm:p-10 lg:flex lg:min-h-[34rem] lg:items-center lg:p-12">
+            <div className="max-w-lg">
+              <h1 className="text-3xl leading-tight font-extrabold sm:text-5xl">
                 Sua vontade de ajudar pode chegar mais longe.
               </h1>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-sky-100">
                 Encontre instituições, descubra o que elas precisam e acompanhe cada doação.
               </p>
             </div>
-
-            <ul className="mt-10 space-y-3 text-sm text-sky-100 lg:mt-0">
-              <li className="flex items-center gap-3">
-                <span aria-hidden="true" className="text-sky-300">
-                  ✓
-                </span>
-                Apoie causas importantes para você
-              </li>
-              <li className="flex items-center gap-3">
-                <span aria-hidden="true" className="text-sky-300">
-                  ✓
-                </span>
-                Acompanhe o caminho da sua doação
-              </li>
-              <li className="flex items-center gap-3">
-                <span aria-hidden="true" className="text-sky-300">
-                  ✓
-                </span>
-                Cadastre sua instituição
-              </li>
-            </ul>
           </section>
 
           <section className="flex items-center justify-center p-7 sm:p-12 lg:p-14">
@@ -76,6 +47,9 @@ export function Login() {
                   <GoogleIcon />
                   Entrar com o Google
                 </a>
+                <p className="text-slate-600">
+                  No primeiro acesso você escolhe se quer doar ou se representa uma instituição.
+                </p>
               </div>
             </div>
           </section>

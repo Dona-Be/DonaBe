@@ -1,48 +1,53 @@
 import { useState } from "react";
 import {
-  cancelIntent,
   deliverIntent,
   listMyIntents,
   type DonationIntent,
   type DonationIntentStatus,
 } from "../api/intents";
-import { ConfirmDialog } from "../components/ConfirmDialog";
+import { SecondaryButton } from "../components/Button";
+import { CancelIntentDialog } from "../components/CancelIntentDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { formatDate } from "../format";
+import { formatDate, formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
 import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
 
-const timelineStatuses: DonationIntentStatus[] = [
-  "registered",
-  "in_contact",
-  "delivery_scheduled",
-  "delivered",
-  "received",
-];
+function optionalDate(isoDate: string | null, format = formatDate): string | null {
+  return isoDate && format(isoDate);
+}
+
+function steps(intent: DonationIntent): [DonationIntentStatus, string | null][] {
+  return [
+    ["registered", formatDate(intent.created_at)],
+    ["in_contact", optionalDate(intent.contacted_at)],
+    ["delivery_scheduled", optionalDate(intent.scheduled_for, formatDateTime)],
+    ["delivered", optionalDate(intent.delivered_at)],
+    ["received", optionalDate(intent.received_at)],
+    ["cancelled", optionalDate(intent.cancelled_at)],
+  ];
+}
 
 function Timeline({ intent }: Readonly<{ intent: DonationIntent }>) {
-  if (intent.status === "cancelled") {
-    return (
-      <p className="text-sm font-semibold text-slate-600">
-        Cancelada em {intent.cancelled_at ? formatDate(intent.cancelled_at) : "data desconhecida"}
-      </p>
-    );
-  }
+  const cancelled = intent.status === "cancelled";
+  // A cancelled donation keeps only the steps it reached.
+  const shown = steps(intent).filter(([status, date]) =>
+    cancelled ? date !== null : status !== "cancelled",
+  );
 
-  const reached = timelineStatuses.indexOf(intent.status);
   return (
-    <ol aria-label="Linha do tempo" className="flex flex-wrap gap-2">
-      {timelineStatuses.map((status, index) => (
+    <ol aria-label="Linha do tempo" className="flex flex-wrap items-start gap-2">
+      {shown.map(([status, date]) => (
         <li
           key={status}
           className={
-            index <= reached
-              ? "rounded-full bg-sky-100 px-3 py-1 text-sm font-bold text-sky-950"
-              : "rounded-full border border-slate-300 px-3 py-1 text-sm text-slate-500"
+            date
+              ? "rounded-lg bg-sky-100 px-3 py-1 text-sm font-bold text-sky-950"
+              : "rounded-lg border border-slate-300 px-3 py-1 text-sm text-slate-500"
           }
         >
           {intentStatusLabels[status]}
+          {date && <span className="block text-xs font-normal">{date}</span>}
         </li>
       ))}
     </ol>
@@ -54,12 +59,18 @@ export function MyDonations() {
   const [cancelling, setCancelling] = useState<DonationIntent | null>(null);
   const action = useAction();
 
+  function done(updated: DonationIntent) {
+    action.setErrorMessage(null);
+    replace(updated);
+  }
+
   if (loading) return <output className="block">Carregando doações…</output>;
   if (loadError) return <ErrorMessage message={loadError} />;
 
   return (
     <section className="space-y-5 rounded border border-slate-200 bg-white p-6 sm:p-8">
       <h1 className="text-3xl font-extrabold">Minhas doações</h1>
+      {action.errorMessage && <ErrorMessage message={action.errorMessage} />}
       {intents.length === 0 ? (
         <p className="text-slate-600">Você ainda não registrou nenhuma doação.</p>
       ) : (
@@ -72,60 +83,40 @@ export function MyDonations() {
             >
               <div>
                 <h2 className="text-xl font-bold">{institutionName(intent)}</h2>
-                <p className="text-slate-600">
-                  Necessidade de {intent.need_title.toLocaleLowerCase("pt-BR")}
-                </p>
+                <p className="text-slate-600">Necessidade: {intent.need_title}</p>
                 {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
               </div>
               <Timeline intent={intent} />
-              {intent.scheduled_for && (
-                <p className="text-sm text-slate-600">
-                  Entrega agendada para {formatDate(intent.scheduled_for)}
-                </p>
-              )}
-              {intent.status === "delivery_scheduled" && (
-                <button
-                  type="button"
-                  disabled={action.pending}
-                  onClick={() => action.run(() => deliverIntent(intent.id).then(replace))}
-                  className="rounded-full border border-slate-500 px-5 py-3 font-bold"
-                >
-                  Marcar como entregue
-                </button>
-              )}
-              {activeStatuses.includes(intent.status) && (
-                <button
-                  type="button"
-                  disabled={action.pending}
-                  onClick={() => setCancelling(intent)}
-                  className="ml-3 rounded-full border border-slate-500 px-5 py-3 font-bold"
-                >
-                  Cancelar
-                </button>
-              )}
-              {action.errorMessage && <ErrorMessage message={action.errorMessage} />}
+              <div className="flex flex-wrap gap-3 empty:hidden">
+                {intent.status === "delivery_scheduled" && (
+                  <SecondaryButton
+                    disabled={action.pending}
+                    onClick={() => action.run(async () => replace(await deliverIntent(intent.id)))}
+                  >
+                    Marcar como entregue
+                  </SecondaryButton>
+                )}
+                {activeStatuses.includes(intent.status) && (
+                  <SecondaryButton disabled={action.pending} onClick={() => setCancelling(intent)}>
+                    Cancelar
+                  </SecondaryButton>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
       {cancelling && (
-        <ConfirmDialog
+        <CancelIntentDialog
+          intent={cancelling}
           title="Cancelar doação?"
           message={`Deseja cancelar sua doação para ${institutionName(cancelling)}?`}
           confirmLabel="Cancelar doação"
-          pending={action.pending}
-          errorMessage={action.errorMessage}
-          onCancel={() => {
-            if (!action.pending) setCancelling(null);
+          onDone={(updated) => {
+            done(updated);
+            setCancelling(null);
           }}
-          onConfirm={() =>
-            action.run(() =>
-              cancelIntent(cancelling.id).then((updated) => {
-                replace(updated);
-                setCancelling(null);
-              }),
-            )
-          }
+          onClose={() => setCancelling(null)}
         />
       )}
     </section>

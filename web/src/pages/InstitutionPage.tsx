@@ -8,7 +8,7 @@ import {
 } from "../api/institutions";
 import { useAuth } from "../auth/useAuth";
 import { causeLabels } from "../causes";
-import { PrimaryButton, SecondaryButton } from "../components/Button";
+import { PRIMARY_CLASS, PrimaryButton, SecondaryButton } from "../components/Button";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { Section } from "../components/Section";
 import { useAction } from "../hooks/useAction";
@@ -133,7 +133,7 @@ function NeedsSection({ needs }: Readonly<{ needs: OpenNeed[] }>) {
                     <button
                       type="button"
                       onClick={() => setActiveNeed(need.id)}
-                      className="mt-4 rounded-full bg-sky-300 px-5 py-3 font-bold text-sky-950 hover:bg-sky-400"
+                      className={`${PRIMARY_CLASS} mt-4`}
                     >
                       Quero doar
                     </button>
