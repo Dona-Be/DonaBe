@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   cancelIntent,
   deliverIntent,
@@ -8,18 +8,10 @@ import {
 } from "../api/intents";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { friendlyMessage } from "../errors";
 import { formatDate } from "../format";
 import { useAction } from "../hooks/useAction";
-
-const statusLabels: Record<DonationIntentStatus, string> = {
-  registered: "Registrada",
-  in_contact: "Em contato",
-  delivery_scheduled: "Entrega agendada",
-  delivered: "Entregue",
-  received: "Recebida",
-  cancelled: "Cancelada",
-};
+import { useIntents } from "../hooks/useIntents";
+import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
 
 const timelineStatuses: DonationIntentStatus[] = [
   "registered",
@@ -28,10 +20,6 @@ const timelineStatuses: DonationIntentStatus[] = [
   "delivered",
   "received",
 ];
-
-function institutionName(intent: DonationIntent): string {
-  return intent.institution.trade_name ?? intent.institution.legal_name;
-}
 
 function Timeline({ intent }: Readonly<{ intent: DonationIntent }>) {
   if (intent.status === "cancelled") {
@@ -54,7 +42,7 @@ function Timeline({ intent }: Readonly<{ intent: DonationIntent }>) {
               : "rounded-full border border-slate-300 px-3 py-1 text-sm text-slate-500"
           }
         >
-          {statusLabels[status]}
+          {intentStatusLabels[status]}
         </li>
       ))}
     </ol>
@@ -62,32 +50,9 @@ function Timeline({ intent }: Readonly<{ intent: DonationIntent }>) {
 }
 
 export function MyDonations() {
-  const [intents, setIntents] = useState<DonationIntent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { intents, loading, loadError, replace } = useIntents(listMyIntents);
   const [cancelling, setCancelling] = useState<DonationIntent | null>(null);
   const action = useAction();
-
-  useEffect(() => {
-    let active = true;
-    listMyIntents()
-      .then((items) => {
-        if (active) setIntents(items);
-      })
-      .catch((error: unknown) => {
-        if (active) setLoadError(friendlyMessage(error));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  function replace(updated: DonationIntent) {
-    setIntents((current) => current.map((intent) => (intent.id === updated.id ? updated : intent)));
-  }
 
   if (loading) return <output className="block">Carregando doações…</output>;
   if (loadError) return <ErrorMessage message={loadError} />;
@@ -128,7 +93,7 @@ export function MyDonations() {
                   Marcar como entregue
                 </button>
               )}
-              {["registered", "in_contact", "delivery_scheduled"].includes(intent.status) && (
+              {activeStatuses.includes(intent.status) && (
                 <button
                   type="button"
                   disabled={action.pending}

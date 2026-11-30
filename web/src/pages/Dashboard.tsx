@@ -1,17 +1,16 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { listMyInstitutions, type Institution } from "../api/institutions";
 import {
-  listInstitutionIntents,
   listMyIntents,
+  listReceivedIntents,
   type DonationIntent,
   type DonationIntentStatus,
 } from "../api/intents";
 import { useAuth } from "../auth/useAuth";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { friendlyMessage } from "../errors";
 import { formatRelativeTime } from "../format";
+import { useIntents } from "../hooks/useIntents";
 import { routes } from "../routes";
+import { institutionName } from "./intentLabels";
 
 const statusLabels: Record<DonationIntentStatus, string> = {
   registered: "Aguardando contato",
@@ -24,16 +23,6 @@ const statusLabels: Record<DonationIntentStatus, string> = {
 
 const activeStatuses: DonationIntentStatus[] = ["registered", "in_contact", "delivery_scheduled"];
 const completedStatuses: DonationIntentStatus[] = ["delivered", "received"];
-
-function loadIntents(role: "donor" | "manager"): Promise<DonationIntent[]> {
-  if (role === "donor") return listMyIntents();
-
-  return listMyInstitutions().then((institutions: Institution[]) =>
-    Promise.all(institutions.map((institution) => listInstitutionIntents(institution.id))).then(
-      (intents) => intents.flat(),
-    ),
-  );
-}
 
 function StatCard({ label, value }: Readonly<{ label: string; value: number }>) {
   return (
@@ -132,9 +121,7 @@ function ActivityList({ intents }: Readonly<{ intents: DonationIntent[] }>) {
         >
           <div>
             <p className="font-semibold">{intent.need_title}</p>
-            <p className="text-sm text-slate-600">
-              {intent.institution.trade_name ?? intent.institution.legal_name}
-            </p>
+            <p className="text-sm text-slate-600">{institutionName(intent)}</p>
           </div>
           <div className="flex items-center gap-3 text-sm text-slate-600">
             <span className="rounded-full bg-sky-100 px-3 py-1 font-semibold text-sky-950">
@@ -199,27 +186,9 @@ function RecentActivity({ isDonor, intents, loading, loadError }: Readonly<Recen
 
 export function Dashboard() {
   const { user, role } = useAuth();
-  const [intents, setIntents] = useState<DonationIntent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!role) return;
-    let active = true;
-    loadIntents(role)
-      .then((items) => {
-        if (active) setIntents(items);
-      })
-      .catch((error: unknown) => {
-        if (active) setLoadError(friendlyMessage(error));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [role]);
+  const { intents, loading, loadError } = useIntents(
+    role === "manager" ? listReceivedIntents : listMyIntents,
+  );
 
   if (!user || !role) return null;
 

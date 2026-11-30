@@ -1,4 +1,5 @@
 import { get, post } from "./client";
+import { listMyInstitutions } from "./institutions";
 
 export type DonationIntentStatus =
   "registered" | "in_contact" | "delivery_scheduled" | "delivered" | "received" | "cancelled";
@@ -37,12 +38,14 @@ export function listMyIntents(): Promise<DonationIntent[]> {
   return get<DonationIntent[]>("/intents/me");
 }
 
-export function listInstitutionIntents(
-  institutionId: number,
-  status?: DonationIntentStatus,
-): Promise<DonationIntent[]> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
-  return get<DonationIntent[]>(`/institutions/${String(institutionId)}/intents${query}`);
+function listInstitutionIntents(institutionId: number): Promise<DonationIntent[]> {
+  return get<DonationIntent[]>(`/institutions/${String(institutionId)}/intents`);
+}
+
+export async function listReceivedIntents(): Promise<DonationIntent[]> {
+  const institutions = await listMyInstitutions();
+  const lists = await Promise.all(institutions.map(({ id }) => listInstitutionIntents(id)));
+  return lists.flat();
 }
 
 export function contactIntent(intentId: number): Promise<DonationIntent> {

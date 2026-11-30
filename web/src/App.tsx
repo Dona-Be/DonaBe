@@ -25,8 +25,6 @@ export function App() {
           <Route path={`${routes.institutions}/:id`} element={<InstitutionPage />} />
           <Route element={<ProtectedRoute only="donor" />}>
             <Route path={routes.search} element={<InstitutionSearch />} />
-          </Route>
-          <Route element={<ProtectedRoute only="donor" />}>
             <Route path={routes.myDonations} element={<MyDonations />} />
           </Route>
           <Route element={<ProtectedRoute only="manager" />}>

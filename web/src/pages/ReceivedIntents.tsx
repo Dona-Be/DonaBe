@@ -1,20 +1,20 @@
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import {
   cancelIntent,
   contactIntent,
-  listInstitutionIntents,
+  listReceivedIntents,
   receiveIntent,
   scheduleIntent,
   type DonationIntent,
   type DonationIntentStatus,
 } from "../api/intents";
-import { listMyInstitutions, type Institution } from "../api/institutions";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { friendlyMessage } from "../errors";
 import { formatDate } from "../format";
 import { useAction } from "../hooks/useAction";
+import { useIntents } from "../hooks/useIntents";
+import { activeStatuses, institutionName } from "./intentLabels";
 
 const statusLabels: Record<DonationIntentStatus, string> = {
   registered: "Registrados",
@@ -34,44 +34,13 @@ const statuses: DonationIntentStatus[] = [
   "cancelled",
 ];
 
-function institutionName(intent: DonationIntent): string {
-  return intent.institution.trade_name ?? intent.institution.legal_name;
-}
-
 export function ReceivedIntents() {
-  const [intents, setIntents] = useState<DonationIntent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { intents, loading, loadError, replace } = useIntents(listReceivedIntents);
   const [filter, setFilter] = useState<DonationIntentStatus | "all">("all");
   const [scheduling, setScheduling] = useState<number | null>(null);
   const [scheduledFor, setScheduledFor] = useState("");
   const [cancelling, setCancelling] = useState<DonationIntent | null>(null);
   const action = useAction();
-
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      const institutions: Institution[] = await listMyInstitutions();
-      const lists = await Promise.all(
-        institutions.map((institution) => listInstitutionIntents(institution.id)),
-      );
-      if (active) setIntents(lists.flat());
-    }
-    load()
-      .catch((error: unknown) => {
-        if (active) setLoadError(friendlyMessage(error));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  function replace(updated: DonationIntent) {
-    setIntents((current) => current.map((intent) => (intent.id === updated.id ? updated : intent)));
-  }
 
   function handleSchedule(event: SubmitEvent<HTMLFormElement>, intentId: number) {
     event.preventDefault();
@@ -202,7 +171,7 @@ export function ReceivedIntents() {
                   Confirmar recebimento
                 </button>
               )}
-              {["registered", "in_contact", "delivery_scheduled"].includes(intent.status) && (
+              {activeStatuses.includes(intent.status) && (
                 <button
                   type="button"
                   disabled={action.pending}

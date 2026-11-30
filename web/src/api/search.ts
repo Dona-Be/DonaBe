@@ -7,7 +7,6 @@ export const MIN_SEARCH_RADIUS_KM = 1;
 export const MAX_SEARCH_RADIUS_KM = 20;
 export const DEFAULT_SEARCH_RADIUS_KM = 10;
 export const MAX_SEARCH_TEXT_LENGTH = 200;
-export const SEARCH_PAGE_SIZE = 20;
 
 export const searchStrategies = ["nearest", "best_match", "cause_text"] as const;
 export type SearchStrategy = (typeof searchStrategies)[number];
@@ -79,12 +78,6 @@ export function searchQueryOf(filters: SearchFilters): string {
   return searchParamsOf(sent).toString();
 }
 
-export async function searchInstitutions(query: string, page: number): Promise<SearchPage> {
-  const response = await get<SearchPage | SearchResult[]>(
-    `/institutions/search?${query}&page=${String(page)}`,
-  );
-  if (Array.isArray(response)) {
-    return { results: response, has_more: response.length === SEARCH_PAGE_SIZE };
-  }
-  return response;
+export function searchInstitutions(query: string, page: number): Promise<SearchPage> {
+  return get<SearchPage>(`/institutions/search?${query}&page=${String(page)}`);
 }
