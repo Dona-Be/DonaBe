@@ -66,6 +66,7 @@ export function formatDistance(km: number): string {
 
 const RELATIVE_TIME = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
 const DATE = new Intl.DateTimeFormat("pt-BR");
+const DATE_TIME = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -73,6 +74,10 @@ const DAYS_IN_WEEK = 7;
 
 export function formatDate(isoDate: string): string {
   return DATE.format(new Date(isoDate));
+}
+
+export function formatDateTime(isoDate: string): string {
+  return DATE_TIME.format(new Date(isoDate));
 }
 
 function midnight(date: Date): number {

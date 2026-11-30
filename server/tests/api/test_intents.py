@@ -20,6 +20,7 @@ def test_the_donor_registers_an_interest_and_lists_it_with_the_institution(
     [intent] = donor_client.get("/api/intents/me").json()
     assert intent["id"] == response.json()["id"]
     assert intent["need_id"] == need.id
+    assert intent["need_title"] == need.title
     assert intent["status"] == "registered"
     assert intent["message"] == "Posso entregar nesta semana."
     assert intent["institution"] == {

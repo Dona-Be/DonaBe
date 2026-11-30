@@ -1,13 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router";
+import { registerIntent, type DonationIntent } from "../api/intents";
 import {
   getPublicInstitution,
   type InstitutionWithNeeds,
   type OpenNeed,
 } from "../api/institutions";
+import { useAuth } from "../auth/useAuth";
 import { causeLabels } from "../causes";
+import { PRIMARY_CLASS, PrimaryButton, SecondaryButton } from "../components/Button";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { Section } from "../components/Section";
+import { useAction } from "../hooks/useAction";
 import { friendlyMessage } from "../errors";
 import { formatAddress, formatPhone } from "../format";
 import { institutionTypeLabels, institutionVerdictLabels } from "./institutionLabels";
@@ -52,7 +56,54 @@ function AboutSection({ institution }: Readonly<InstitutionProps>) {
   );
 }
 
+function InterestForm({
+  need,
+  onRegistered,
+  onCancel,
+}: Readonly<{
+  need: OpenNeed;
+  onRegistered: (intent: DonationIntent) => void;
+  onCancel: () => void;
+}>) {
+  const { errorMessage, pending, run } = useAction();
+  const [message, setMessage] = useState("");
+
+  return (
+    <form
+      aria-label={`Registrar interesse em ${need.title}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(() => registerIntent(need.id, message.trim() || undefined).then(onRegistered));
+      }}
+      className="mt-4 space-y-3"
+    >
+      <label htmlFor={`intent-message-${String(need.id)}`} className="block font-bold">
+        Mensagem (opcional)
+      </label>
+      <textarea
+        id={`intent-message-${String(need.id)}`}
+        maxLength={2000}
+        rows={3}
+        value={message}
+        onChange={(event) => setMessage(event.target.value)}
+        className="w-full rounded-lg border border-slate-500 p-4 focus:border-sky-700 focus:outline-1"
+      />
+      {errorMessage && <ErrorMessage message={errorMessage} />}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+        <SecondaryButton disabled={pending} onClick={onCancel}>
+          Cancelar
+        </SecondaryButton>
+        <PrimaryButton disabled={pending}>Confirmar interesse</PrimaryButton>
+      </div>
+    </form>
+  );
+}
+
 function NeedsSection({ needs }: Readonly<{ needs: OpenNeed[] }>) {
+  const { role } = useAuth();
+  const [activeNeed, setActiveNeed] = useState<number | null>(null);
+  const [registeredNeeds, setRegisteredNeeds] = useState<Set<number>>(new Set());
+
   return (
     <Section title="Necessidades abertas">
       <div className="sm:col-span-2">
@@ -65,6 +116,29 @@ function NeedsSection({ needs }: Readonly<{ needs: OpenNeed[] }>) {
                 <h3 className="font-bold">{need.title}</h3>
                 {need.quantity && <p className="text-slate-600">Quantidade: {need.quantity}</p>}
                 <p className="whitespace-pre-line">{need.description}</p>
+                {role === "donor" && registeredNeeds.has(need.id) ? (
+                  <p className="mt-3 font-semibold text-sky-800">Interesse registrado</p>
+                ) : (
+                  role === "donor" &&
+                  (activeNeed === need.id ? (
+                    <InterestForm
+                      need={need}
+                      onRegistered={(intent) => {
+                        setRegisteredNeeds((current) => new Set(current).add(intent.need_id));
+                        setActiveNeed(null);
+                      }}
+                      onCancel={() => setActiveNeed(null)}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveNeed(need.id)}
+                      className={`${PRIMARY_CLASS} mt-4`}
+                    >
+                      Quero doar
+                    </button>
+                  ))
+                )}
               </li>
             ))}
           </ul>

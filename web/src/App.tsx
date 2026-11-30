@@ -11,6 +11,8 @@ import { EditInstitution } from "./pages/EditInstitution";
 import { InstitutionPage } from "./pages/InstitutionPage";
 import { InstitutionNeeds } from "./pages/InstitutionNeeds";
 import { InstitutionSearch } from "./pages/InstitutionSearch";
+import { MyDonations } from "./pages/MyDonations";
+import { ReceivedIntents } from "./pages/ReceivedIntents";
 import { routes } from "./routes";
 
 export function App() {
@@ -23,9 +25,11 @@ export function App() {
           <Route path={`${routes.institutions}/:id`} element={<InstitutionPage />} />
           <Route element={<ProtectedRoute only="donor" />}>
             <Route path={routes.search} element={<InstitutionSearch />} />
+            <Route path={routes.myDonations} element={<MyDonations />} />
           </Route>
           <Route element={<ProtectedRoute only="manager" />}>
             <Route path={routes.institutions} element={<MyInstitutions />} />
+            <Route path={routes.receivedIntents} element={<ReceivedIntents />} />
             <Route path={routes.newInstitution} element={<InstitutionForm />} />
             <Route path={`${routes.institutions}/:id/editar`} element={<EditInstitution />} />
             <Route

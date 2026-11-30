@@ -8,8 +8,15 @@ describe("Login", () => {
 
     renderApp("/login");
 
+    expect(await screen.findByRole("heading", { name: "Entre no DonaBe" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Encontre instituições, descubra o que elas precisam e acompanhe cada doação.",
+      ),
+    ).toBeTruthy();
     const link = await screen.findByRole("link", { name: "Entrar com o Google" });
     expect(link.getAttribute("href")).toBe("/api/auth/login/google");
+    expect(screen.getByText(/^No primeiro acesso você escolhe/)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
