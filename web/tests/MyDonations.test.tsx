@@ -35,6 +35,7 @@ describe("MyDonations", () => {
     expect(await screen.findByRole("heading", { name: "Instituição" })).toBeTruthy();
     expect(screen.getByText("Necessidade: Cobertores")).toBeTruthy();
     expect(screen.getByText("Posso entregar amanhã.")).toBeTruthy();
+    expect(screen.getByText("Status: Entrega agendada")).toBeTruthy();
     expect(await steps()).toEqual([
       "Registrada25/11/2026",
       "Em contato26/11/2026",
@@ -42,6 +43,8 @@ describe("MyDonations", () => {
       "Entregue",
       "Recebida",
     ]);
+    const current = screen.getByRole("listitem", { current: "step" });
+    expect(current.textContent).toBe("Entrega agendada02/01/2030, 10:00");
     expect(buttonsIn(CARD)).toEqual(["Marcar como entregue", "Cancelar"]);
   });
 

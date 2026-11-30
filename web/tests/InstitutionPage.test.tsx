@@ -1,23 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import {
-  bodySent,
-  DONOR_SESSION,
-  INSTITUTION,
-  mockFetch,
-  renderApp,
-  requestsMade,
-} from "./helpers";
-import { INTENT } from "./intents";
+import { DONOR_SESSION, INSTITUTION, mockFetch, renderApp, requestsMade } from "./helpers";
+import { INSTITUTION_PAGE, OPEN_NEED } from "./intents";
 
-const PAGE = "GET /api/institutions/1";
-const REGISTER = "POST /api/needs/1/intents";
-const NEED = {
-  id: 1,
-  title: "Cobertores",
-  description: "Cobertores de casal para o inverno.",
-  quantity: "20",
-};
 const ADDRESS = "Avenida Prof Ascendino Reis, 724, VL Clementino, São Paulo, SP, 04027-000";
 const NOT_FOUND = "Instituição não encontrada.";
 
@@ -26,39 +11,12 @@ function link(name: string): string | null {
 }
 
 describe("InstitutionPage", () => {
-  it("lets a donor register an interest with an optional message", async () => {
-    const fetchMock = mockFetch({
-      ...DONOR_SESSION,
-      [PAGE]: { body: { ...INSTITUTION, open_needs: [NEED] } },
-      [REGISTER]: { body: INTENT },
-    });
-    const user = renderApp("/instituicoes/1");
-    await user.click(await screen.findByRole("button", { name: "Quero doar" }));
-    await user.type(screen.getByLabelText("Mensagem (opcional)"), "Posso entregar amanhã.");
-    await user.click(screen.getByRole("button", { name: "Confirmar interesse" }));
-
-    expect(await screen.findByText("Interesse registrado")).toBeTruthy();
-    expect(bodySent(fetchMock, REGISTER)).toEqual({ message: "Posso entregar amanhã." });
-  });
-
-  it("shows why a repeated interest was refused", async () => {
-    const detail = "Já existe uma intenção ativa para esta necessidade.";
+  it("shows a donor the data, open needs and contacts of an institution", async () => {
+    const needs = [OPEN_NEED, { ...OPEN_NEED, id: 2, title: "Fraldas", quantity: null }];
     mockFetch({
       ...DONOR_SESSION,
-      [PAGE]: { body: { ...INSTITUTION, open_needs: [NEED] } },
-      [REGISTER]: { status: 409, body: { detail } },
+      [INSTITUTION_PAGE]: { body: { ...INSTITUTION, open_needs: needs } },
     });
-    const user = renderApp("/instituicoes/1");
-    await user.click(await screen.findByRole("button", { name: "Quero doar" }));
-    await user.click(screen.getByRole("button", { name: "Confirmar interesse" }));
-
-    expect((await screen.findByRole("alert")).textContent).toBe(detail);
-    expect(screen.queryByText("Interesse registrado")).toBeNull();
-  });
-
-  it("shows a donor the data, open needs and contacts of an institution", async () => {
-    const needs = [NEED, { ...NEED, id: 2, title: "Fraldas", quantity: null }];
-    mockFetch({ ...DONOR_SESSION, [PAGE]: { body: { ...INSTITUTION, open_needs: needs } } });
 
     renderApp("/instituicoes/1");
 
@@ -76,7 +34,7 @@ describe("InstitutionPage", () => {
     expect(screen.getAllByText(/^Quantidade/).map((line) => line.textContent)).toEqual([
       "Quantidade: 20",
     ]);
-    expect(screen.getAllByText(NEED.description)).toHaveLength(2);
+    expect(screen.getAllByText(OPEN_NEED.description)).toHaveLength(2);
     expect(screen.getByText("(11) 2000-0000")).toBeTruthy();
     expect(link("contato@exemplo.org")).toBe("mailto:contato@exemplo.org");
     expect(link("exemplo.org")).toBe(INSTITUTION.website);
@@ -94,7 +52,7 @@ describe("InstitutionPage", () => {
       facebook: null,
     };
     const bare = { ...INSTITUTION, ...noContacts, trade_name: null, causes: [], open_needs: [] };
-    mockFetch({ ...DONOR_SESSION, [PAGE]: { body: bare } });
+    mockFetch({ ...DONOR_SESSION, [INSTITUTION_PAGE]: { body: bare } });
 
     renderApp("/instituicoes/1");
 
