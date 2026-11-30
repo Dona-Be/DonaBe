@@ -42,7 +42,7 @@ def test_an_active_interest_cannot_be_repeated(
     response = donor_client.post(f"/api/needs/{need.id}/intents")
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "Já existe uma intenção ativa para esta necessidade."}
+    assert response.json() == {"detail": "Já existe um interesse ativo seu nesta necessidade."}
 
 
 def test_a_cancelled_interest_can_be_registered_again(
@@ -84,9 +84,7 @@ def test_a_need_no_longer_open_refuses_a_new_interest(
     response = donor_client.post(f"/api/needs/{need.id}/intents")
 
     assert response.status_code == 422
-    assert response.json() == {
-        "detail": "A necessidade não está aberta para receber intenções de doação."
-    }
+    assert response.json() == {"detail": "A necessidade não está aberta para receber interesses."}
 
 
 @pytest.mark.parametrize("verdict", [Verdict.INACTIVE, Verdict.UNLIKELY])

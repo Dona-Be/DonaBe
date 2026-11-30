@@ -24,8 +24,7 @@ def publish(
 ) -> list[Notification]:
     publisher = get_intent_event_publisher(get_notification_repository(db_session))
     publisher.notify(IntentEvent(kind, intent, actor, intent.status, new_status))
-    # A rollback drops anything not committed, so only stored rows are read.
-    db_session.rollback()
+    db_session.commit()
     return list(db_session.scalars(select(Notification)))
 
 

@@ -13,10 +13,16 @@ from src.models.need import Need
 
 class IntentRepository(ABC):
     @abstractmethod
+    def add(self, intent: DonationIntent) -> None: ...
+
+    @abstractmethod
     def save(self, intent: DonationIntent) -> None: ...
 
     @abstractmethod
     def find_by_id(self, intent_id: int) -> DonationIntent | None: ...
+
+    @abstractmethod
+    def find_for_update(self, intent_id: int) -> DonationIntent | None: ...
 
     @abstractmethod
     def find_active(self, need_id: int, donor_id: int) -> DonationIntent | None: ...
@@ -34,18 +40,27 @@ class SqlAlchemyIntentRepository(IntentRepository):
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def save(self, intent: DonationIntent) -> None:
+    def add(self, intent: DonationIntent) -> None:
         self._session.add(intent)
         try:
-            self._session.commit()
+            self._session.flush()
         except IntegrityError as error:
             self._session.rollback()
             if not isinstance(error.orig, UniqueViolation):
                 raise
             raise ActiveIntentAlreadyExistsError() from error
 
+    def save(self, intent: DonationIntent) -> None:
+        self._session.add(intent)
+        self._session.commit()
+
     def find_by_id(self, intent_id: int) -> DonationIntent | None:
         return self._session.get(DonationIntent, intent_id)
+
+    def find_for_update(self, intent_id: int) -> DonationIntent | None:
+        return self._session.get(
+            DonationIntent, intent_id, with_for_update=True, populate_existing=True
+        )
 
     def find_active(self, need_id: int, donor_id: int) -> DonationIntent | None:
         query = select(DonationIntent).where(

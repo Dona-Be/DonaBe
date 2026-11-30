@@ -121,12 +121,12 @@ class IntentNotFoundError(DomainError):
 
 class NeedNotOpenForIntentError(DomainError):
     def __init__(self) -> None:
-        super().__init__("A necessidade não está aberta para receber intenções de doação.")
+        super().__init__("A necessidade não está aberta para receber interesses.")
 
 
 class ActiveIntentAlreadyExistsError(DomainError):
     def __init__(self) -> None:
-        super().__init__("Já existe uma intenção ativa para esta necessidade.")
+        super().__init__("Já existe um interesse ativo seu nesta necessidade.")
 
 
 class NotIntentDonorError(DomainError):

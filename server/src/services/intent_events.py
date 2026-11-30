@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from datetime import timedelta, timezone
 
 from src.domain.enums import DonationIntentStatus, NotificationType, Role
 from src.models.donation_intent import DonationIntent
@@ -20,6 +21,8 @@ STATUS_LABELS = {
     DonationIntentStatus.RECEIVED: "Recebida",
     DonationIntentStatus.CANCELLED: "Cancelada",
 }
+# Brasília time has had no daylight saving since 2019.
+BRASILIA = timezone(timedelta(hours=-3))
 
 
 @dataclass(frozen=True)
@@ -60,7 +63,7 @@ class ManagerNotificationObserver(IntentObserver):
             return
         intent = event.intent
         template = MANAGER_MESSAGES[event.type]
-        self._notifications.save(
+        self._notifications.add(
             Notification(
                 recipient=intent.need.institution.manager,
                 type=event.type,
@@ -79,7 +82,10 @@ class DonorNotificationObserver(IntentObserver):
             return
         intent = event.intent
         status = STATUS_LABELS[event.new_status]
-        self._notifications.save(
+        if event.new_status == DonationIntentStatus.DELIVERY_SCHEDULED and intent.scheduled_for:
+            when = intent.scheduled_for.astimezone(BRASILIA)
+            status += f" para {when:%d/%m/%Y} às {when:%H:%M}"
+        self._notifications.add(
             Notification(
                 recipient=intent.donor,
                 type=event.type,

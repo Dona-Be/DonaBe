@@ -36,7 +36,7 @@ def test_the_manager_contacts_and_schedules_and_the_donor_is_notified(
     assert scheduled_for == datetime(2030, 1, 15, 13, tzinfo=UTC)
     assert notices(db_session, intent.donor_id) == [
         (STATUS_CHANGED, CHANGED_TO.format("Em contato")),
-        (STATUS_CHANGED, CHANGED_TO.format("Entrega agendada")),
+        (STATUS_CHANGED, CHANGED_TO.format("Entrega agendada para 15/01/2030 às 10:00")),
     ]
 
 

@@ -9,6 +9,9 @@ from src.models.notification import Notification
 
 class NotificationRepository(ABC):
     @abstractmethod
+    def add(self, notification: Notification) -> None: ...
+
+    @abstractmethod
     def save(self, notification: Notification) -> None: ...
 
     @abstractmethod
@@ -29,6 +32,9 @@ class NotificationRepository(ABC):
 class SqlAlchemyNotificationRepository(NotificationRepository):
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    def add(self, notification: Notification) -> None:
+        self._session.add(notification)
 
     def save(self, notification: Notification) -> None:
         self._session.add(notification)
