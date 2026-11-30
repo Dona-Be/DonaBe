@@ -54,13 +54,14 @@ class IntentService:
             status=DonationIntentStatus.REGISTERED,
             message=message,
         )
-        self._repository.save(intent)
+        self._repository.add(intent)
         self._publish(
             intent,
             NotificationType.INTENT_REGISTERED,
             Role.DONOR,
             previous_status=None,
         )
+        self._repository.save(intent)
         return intent
 
     def list_for_donor(self, donor: Donor) -> list[DonationIntent]:
@@ -112,11 +113,11 @@ class IntentService:
     ) -> DonationIntent:
         previous_status = intent.status
         change(actor)
-        self._repository.save(intent)
         notification_type = NOTIFICATION_TYPE_BY_STATUS.get(
             intent.status, NotificationType.INTENT_STATUS_CHANGED
         )
         self._publish(intent, notification_type, actor, previous_status)
+        self._repository.save(intent)
         return intent
 
     def _publish(
@@ -142,7 +143,7 @@ class IntentService:
         return institution
 
     def _find_intent(self, intent_id: int) -> DonationIntent:
-        intent = self._repository.find_by_id(intent_id)
+        intent = self._repository.find_for_update(intent_id)
         if intent is None:
             raise IntentNotFoundError()
         return intent

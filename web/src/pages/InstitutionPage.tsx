@@ -1,6 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router";
-import { registerIntent, type DonationIntent } from "../api/intents";
+import {
+  listMyIntents,
+  registerIntent,
+  type DonationIntent,
+  type DonationIntentStatus,
+} from "../api/intents";
 import {
   getPublicInstitution,
   type InstitutionWithNeeds,
@@ -12,11 +17,18 @@ import { PRIMARY_CLASS, PrimaryButton, SecondaryButton } from "../components/But
 import { ErrorMessage } from "../components/ErrorMessage";
 import { Section } from "../components/Section";
 import { useAction } from "../hooks/useAction";
+import { useIntents } from "../hooks/useIntents";
 import { friendlyMessage } from "../errors";
 import { formatAddress, formatPhone } from "../format";
 import { institutionTypeLabels, institutionVerdictLabels } from "./institutionLabels";
 
 const LINK_CLASS = "text-sky-800 underline";
+// As in the API, a donor may show interest again after these statuses.
+const FINISHED_STATUSES: DonationIntentStatus[] = ["received", "cancelled"];
+
+function noIntents(): Promise<DonationIntent[]> {
+  return Promise.resolve([]);
+}
 
 interface InstitutionProps {
   institution: InstitutionWithNeeds;
@@ -103,6 +115,12 @@ function NeedsSection({ needs }: Readonly<{ needs: OpenNeed[] }>) {
   const { role } = useAuth();
   const [activeNeed, setActiveNeed] = useState<number | null>(null);
   const [registeredNeeds, setRegisteredNeeds] = useState<Set<number>>(new Set());
+  const { intents } = useIntents(role === "donor" ? listMyIntents : noIntents);
+  const hasInterest = (needId: number) =>
+    registeredNeeds.has(needId) ||
+    intents.some(
+      (intent) => intent.need_id === needId && !FINISHED_STATUSES.includes(intent.status),
+    );
 
   return (
     <Section title="Necessidades abertas">
@@ -116,7 +134,7 @@ function NeedsSection({ needs }: Readonly<{ needs: OpenNeed[] }>) {
                 <h3 className="font-bold">{need.title}</h3>
                 {need.quantity && <p className="text-slate-600">Quantidade: {need.quantity}</p>}
                 <p className="whitespace-pre-line">{need.description}</p>
-                {role === "donor" && registeredNeeds.has(need.id) ? (
+                {role === "donor" && hasInterest(need.id) ? (
                   <p className="mt-3 font-semibold text-sky-800">Interesse registrado</p>
                 ) : (
                   role === "donor" &&

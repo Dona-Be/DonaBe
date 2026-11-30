@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import type { DonationIntent } from "../api/intents";
 import { friendlyMessage } from "../errors";
 
@@ -6,12 +7,16 @@ export function useIntents(load: () => Promise<DonationIntent[]>) {
   const [intents, setIntents] = useState<DonationIntent[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // A new visit, such as a notification link, reloads the latest statuses.
+  const { key } = useLocation();
 
   useEffect(() => {
     let active = true;
     load()
       .then((items) => {
-        if (active) setIntents(items);
+        if (!active) return;
+        setIntents(items);
+        setLoadError(null);
       })
       .catch((error: unknown) => {
         if (active) setLoadError(friendlyMessage(error));
@@ -22,7 +27,7 @@ export function useIntents(load: () => Promise<DonationIntent[]>) {
     return () => {
       active = false;
     };
-  }, [load]);
+  }, [load, key]);
 
   function replace(updated: DonationIntent) {
     setIntents((current) => current.map((intent) => (intent.id === updated.id ? updated : intent)));

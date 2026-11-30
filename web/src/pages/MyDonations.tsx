@@ -40,6 +40,7 @@ function Timeline({ intent }: Readonly<{ intent: DonationIntent }>) {
       {shown.map(([status, date]) => (
         <li
           key={status}
+          aria-current={status === intent.status ? "step" : undefined}
           className={
             date
               ? "rounded-lg bg-sky-100 px-3 py-1 text-sm font-bold text-sky-950"
@@ -84,6 +85,7 @@ export function MyDonations() {
               <div>
                 <h2 className="text-xl font-bold">{institutionName(intent)}</h2>
                 <p className="text-slate-600">Necessidade: {intent.need_title}</p>
+                <p>Status: {intentStatusLabels[intent.status]}</p>
                 {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
               </div>
               <Timeline intent={intent} />

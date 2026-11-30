@@ -18,6 +18,14 @@ export const INTENT: DonationIntent = {
   created_at: new Date(2026, 10, 25, 12).toISOString(),
 };
 
+export const INSTITUTION_PAGE = "GET /api/institutions/1";
+export const OPEN_NEED = {
+  id: 1,
+  title: "Cobertores",
+  description: "Cobertores de casal para o inverno.",
+  quantity: "20",
+};
+
 export const CONFLICT = {
   status: 409,
   body: { detail: "Não é possível fazer essa mudança de status na intenção de doação." },
