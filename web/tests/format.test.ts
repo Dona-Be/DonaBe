@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatAddress,
+  formatDateTime,
   formatDistance,
   formatPhone,
   formatPostalCode,
@@ -92,6 +93,12 @@ describe("joinPhone", () => {
     [{ areaCode: "", number: "" }, null],
   ])("sends %o as %s", (phone, sent) => {
     expect(joinPhone(phone)).toBe(sent);
+  });
+});
+
+describe("formatDateTime", () => {
+  it("shows the local date and time", () => {
+    expect(formatDateTime(new Date(2026, 11, 30, 19, 30).toISOString())).toBe("30/12/2026, 19:30");
   });
 });
 

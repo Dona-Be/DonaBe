@@ -2,7 +2,10 @@ import { screen } from "@testing-library/react";
 import type { Notification } from "../src/api/notifications";
 import { mockFetch, renderApp, USER } from "./helpers";
 
-export const DONOR_SESSION = { "GET /api/profiles/me": { body: USER } };
+export const DONOR_SESSION = {
+  "GET /api/profiles/me": { body: USER },
+  "GET /api/intents/me": { body: [] },
+};
 export const UNREAD_COUNT = "GET /api/notifications/unread-count";
 export const FIRST_PAGE = "GET /api/notifications?page=1";
 export const SECOND_PAGE = "GET /api/notifications?page=2";
@@ -41,7 +44,7 @@ export function count(value: number) {
 
 type Responses = Parameters<typeof mockFetch>[0];
 
-export async function openBell(extra: Responses, session = DONOR_SESSION) {
+export async function openBell(extra: Responses, session: Responses = DONOR_SESSION) {
   const responses: Responses = { ...session, ...extra };
   const fetchMock = mockFetch(responses);
   const user = renderApp("/");

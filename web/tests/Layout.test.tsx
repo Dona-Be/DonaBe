@@ -2,7 +2,7 @@ import { act, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { mockFetch, renderApp, requestsMade, USER } from "./helpers";
 
-const SESSION = { "GET /api/profiles/me": { body: USER } };
+const SESSION = { "GET /api/profiles/me": { body: USER }, "GET /api/intents/me": { body: [] } };
 const LOGOUT = "POST /api/auth/logout";
 
 describe("Layout", () => {

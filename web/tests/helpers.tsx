@@ -90,14 +90,9 @@ function toResponse({ status = 200, body }: FakeResponse): Response {
 }
 
 export function mockFetch(responses: Partial<Record<string, FakeResponse>>) {
-  const defaultResponses: Partial<Record<string, FakeResponse>> = {
-    "GET /api/intents/me": { body: [] },
-    "GET /api/institutions/me": { body: [] },
-  };
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, options?: RequestInit): Promise<Response> => {
-      const key = requestKey(input, options);
-      const response = responses[key] ?? defaultResponses[key];
+      const response = responses[requestKey(input, options)];
       if (!response) throw new Error(`Unexpected request: ${requestKey(input, options)}`);
       return toResponse(response);
     },

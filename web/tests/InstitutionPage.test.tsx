@@ -1,8 +1,17 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DONOR_SESSION, INSTITUTION, mockFetch, renderApp, requestsMade } from "./helpers";
+import {
+  bodySent,
+  DONOR_SESSION,
+  INSTITUTION,
+  mockFetch,
+  renderApp,
+  requestsMade,
+} from "./helpers";
+import { INTENT } from "./intents";
 
 const PAGE = "GET /api/institutions/1";
+const REGISTER = "POST /api/needs/1/intents";
 const NEED = {
   id: 1,
   title: "Cobertores",
@@ -17,31 +26,11 @@ function link(name: string): string | null {
 }
 
 describe("InstitutionPage", () => {
-  it("lets a donor register optional interest in an open need", async () => {
+  it("lets a donor register an interest with an optional message", async () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
       [PAGE]: { body: { ...INSTITUTION, open_needs: [NEED] } },
-      "POST /api/needs/1/intents": {
-        body: {
-          id: 10,
-          status: "registered",
-          message: "Posso entregar amanhã.",
-          need_id: 1,
-          institution: {
-            id: 1,
-            legal_name: INSTITUTION.legal_name,
-            trade_name: INSTITUTION.trade_name,
-          },
-          donor_id: 2,
-          contacted_at: null,
-          scheduled_for: null,
-          delivered_at: null,
-          received_at: null,
-          cancelled_at: null,
-          cancelled_by: null,
-          created_at: "2026-11-29T10:00:00Z",
-        },
-      },
+      [REGISTER]: { body: INTENT },
     });
     const user = renderApp("/instituicoes/1");
     await user.click(await screen.findByRole("button", { name: "Quero doar" }));
@@ -49,8 +38,24 @@ describe("InstitutionPage", () => {
     await user.click(screen.getByRole("button", { name: "Confirmar interesse" }));
 
     expect(await screen.findByText("Interesse registrado")).toBeTruthy();
-    expect(requestsMade(fetchMock)).toContain("POST /api/needs/1/intents");
+    expect(bodySent(fetchMock, REGISTER)).toEqual({ message: "Posso entregar amanhã." });
   });
+
+  it("shows why a repeated interest was refused", async () => {
+    const detail = "Já existe uma intenção ativa para esta necessidade.";
+    mockFetch({
+      ...DONOR_SESSION,
+      [PAGE]: { body: { ...INSTITUTION, open_needs: [NEED] } },
+      [REGISTER]: { status: 409, body: { detail } },
+    });
+    const user = renderApp("/instituicoes/1");
+    await user.click(await screen.findByRole("button", { name: "Quero doar" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar interesse" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(detail);
+    expect(screen.queryByText("Interesse registrado")).toBeNull();
+  });
+
   it("shows a donor the data, open needs and contacts of an institution", async () => {
     const needs = [NEED, { ...NEED, id: 2, title: "Fraldas", quantity: null }];
     mockFetch({ ...DONOR_SESSION, [PAGE]: { body: { ...INSTITUTION, open_needs: needs } } });

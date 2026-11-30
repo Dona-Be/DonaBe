@@ -16,6 +16,7 @@ describe("Login", () => {
     ).toBeTruthy();
     const link = await screen.findByRole("link", { name: "Entrar com o Google" });
     expect(link.getAttribute("href")).toBe("/api/auth/login/google");
+    expect(screen.getByText(/^No primeiro acesso você escolhe/)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
