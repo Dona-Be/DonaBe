@@ -1,7 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, INSTITUTION, mockFetch, renderApp, requestsMade } from "./helpers";
-import { INSTITUTION_PAGE, OPEN_NEED } from "./intents";
+import { CONTACT, INSTITUTION_PAGE, OPEN_NEED } from "./intents";
 
 const ADDRESS = "Avenida Prof Ascendino Reis, 724, VL Clementino, São Paulo, SP, 04027-000";
 const NOT_FOUND = "Instituição não encontrada.";
@@ -16,6 +16,8 @@ describe("InstitutionPage", () => {
     mockFetch({
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: { body: { ...INSTITUTION, open_needs: needs } },
+      "GET /api/institutions/1/contact?need_id=1": { body: CONTACT },
+      "GET /api/institutions/1/contact?need_id=2": { body: CONTACT },
     });
 
     renderApp("/instituicoes/1");
@@ -35,12 +37,40 @@ describe("InstitutionPage", () => {
       "Quantidade: 20",
     ]);
     expect(screen.getAllByText(OPEN_NEED.description)).toHaveLength(2);
+    const contactLinks = await screen.findAllByRole("link", { name: "Falar com a instituição" });
+    expect(contactLinks).toHaveLength(2);
+    expect(contactLinks[0].getAttribute("href")).toBe(
+      "https://wa.me/551120000000?text=Ol%C3%A1!%20Quero%20falar%20sobre%20Cobertores.",
+    );
+    expect(contactLinks[0].getAttribute("target")).toBe("_blank");
     expect(screen.getByText("(11) 2000-0000")).toBeTruthy();
     expect(link("contato@exemplo.org")).toBe("mailto:contato@exemplo.org");
     expect(link("exemplo.org")).toBe(INSTITUTION.website);
     expect(link("instagram.com/exemplo")).toBe(INSTITUTION.instagram);
     expect(link("facebook.com/exemplo")).toBe(INSTITUTION.facebook);
     expect(screen.getByText(ADDRESS)).toBeTruthy();
+  });
+
+  it("disables the WhatsApp contact button when the institution has no phone", async () => {
+    mockFetch({
+      ...DONOR_SESSION,
+      [INSTITUTION_PAGE]: { body: { ...INSTITUTION, open_needs: [OPEN_NEED] } },
+      "GET /api/institutions/1/contact?need_id=1": {
+        body: { ...CONTACT, phone: null },
+      },
+    });
+
+    renderApp("/instituicoes/1");
+
+    expect(await screen.findByRole("button", { name: "Falar com a instituição" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(
+        "Não há telefone cadastrado para este contato.",
+      ),
+    );
   });
 
   it("shows an institution without trade name, causes, contacts or needs", async () => {

@@ -11,6 +11,7 @@ import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { CancelIntentDialog } from "../components/CancelIntentDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { TextField } from "../components/TextField";
+import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
 import { formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
@@ -103,6 +104,10 @@ function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardP
           </p>
         )}
       </div>
+      <WhatsAppContactButton
+        label="Falar com o doador"
+        target={{ type: "intent", intentId: intent.id }}
+      />
       {scheduling ? (
         <ScheduleForm
           intent={intent}

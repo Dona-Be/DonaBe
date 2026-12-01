@@ -8,6 +8,7 @@ import {
 import { SecondaryButton } from "../components/Button";
 import { CancelIntentDialog } from "../components/CancelIntentDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
 import { formatDate, formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
@@ -88,6 +89,10 @@ export function MyDonations() {
                 <p>Status: {intentStatusLabels[intent.status]}</p>
                 {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
               </div>
+              <WhatsAppContactButton
+                label="Falar com a instituição"
+                target={{ type: "intent", intentId: intent.id }}
+              />
               <Timeline intent={intent} />
               <div className="flex flex-wrap gap-3 empty:hidden">
                 {intent.status === "delivery_scheduled" && (
