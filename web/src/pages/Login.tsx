@@ -1,115 +1,64 @@
-import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { GOOGLE_LOGIN_URL, readPendingSignup, signUp } from "../api/auth";
-import { useAuth } from "../auth/useAuth";
-import { BUTTON_CLASS, Button } from "../components/Button";
+import { GOOGLE_LOGIN_URL } from "../api/auth";
+import { SECONDARY_CLASS } from "../components/Button";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { Loading } from "../components/Loading";
-import { friendlyMessage } from "../errors";
-import type { PendingSignup, Role } from "../types/user";
+import { GoogleIcon } from "../components/GoogleIcon";
+import { Logo } from "../components/Logo";
 
 const LOGIN_FAILED_MESSAGE = "Não foi possível entrar com o Google. Tente novamente.";
 
-type PendingSignupQuery =
-  | { stage: "loading" }
-  | { stage: "none"; errorMessage?: string }
-  | { stage: "pending"; signup: PendingSignup };
-
-function GoogleLogin({ errorMessage }: Readonly<{ errorMessage?: string }>) {
-  return (
-    <>
-      <h1 className="text-2xl font-semibold">Entrar no DonaBe</h1>
-      {errorMessage && <ErrorMessage message={errorMessage} />}
-      <p className="text-slate-600">
-        Use sua conta Google. No primeiro acesso você escolhe se é doador ou se representa uma
-        instituição.
-      </p>
-      <a href={GOOGLE_LOGIN_URL} className={BUTTON_CLASS}>
-        Entrar com Google
-      </a>
-    </>
-  );
-}
-
-function RoleChoice({ signup }: Readonly<{ signup: PendingSignup }>) {
-  const { setUser } = useAuth();
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  function choose(role: Role) {
-    setSubmitting(true);
-    setErrorMessage(null);
-    signUp(role)
-      .then(setUser)
-      .catch((error: unknown) => setErrorMessage(friendlyMessage(error)))
-      .finally(() => setSubmitting(false));
-  }
-
-  return (
-    <>
-      <h1 className="text-2xl font-semibold">Boas-vindas ao DonaBe</h1>
-      <div className="flex items-center justify-center gap-3">
-        {signup.picture_url && (
-          <img
-            src={signup.picture_url}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="h-12 w-12 rounded-full"
-          />
-        )}
-        <div className="text-left">
-          <p className="font-medium">{signup.name}</p>
-          <p className="text-sm text-slate-600">{signup.email}</p>
-        </div>
-      </div>
-      <p className="text-slate-600">
-        Como você vai usar o DonaBe? Esta escolha não pode ser alterada depois.
-      </p>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button disabled={submitting} onClick={() => choose("donor")}>
-          Sou doador
-        </Button>
-        <Button disabled={submitting} onClick={() => choose("manager")}>
-          Represento uma instituição
-        </Button>
-      </div>
-      {errorMessage && (
-        <>
-          <ErrorMessage message={errorMessage} />
-          <a href={GOOGLE_LOGIN_URL} className="inline-block text-sm text-emerald-700 underline">
-            Entrar com Google novamente
-          </a>
-        </>
-      )}
-    </>
-  );
-}
-
 export function Login() {
   const [searchParams] = useSearchParams();
-  const [query, setQuery] = useState<PendingSignupQuery>({ stage: "loading" });
-  const loginError =
-    searchParams.get("error") === "login_failed" ? LOGIN_FAILED_MESSAGE : undefined;
-
-  useEffect(() => {
-    let cancelled = false;
-    readPendingSignup()
-      .then((signup) => {
-        if (!cancelled) setQuery(signup ? { stage: "pending", signup } : { stage: "none" });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setQuery({ stage: "none", errorMessage: friendlyMessage(error) });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const loginFailed = searchParams.get("error") === "login_failed";
 
   return (
-    <section className="mx-auto max-w-md space-y-4 rounded border border-slate-200 bg-white p-6 text-center">
-      {query.stage === "loading" && <Loading />}
-      {query.stage === "pending" && <RoleChoice signup={query.signup} />}
-      {query.stage === "none" && <GoogleLogin errorMessage={loginError ?? query.errorMessage} />}
-    </section>
+    <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-8 sm:py-10">
+      <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-6xl flex-col sm:min-h-[calc(100vh-5rem)]">
+        <div className="w-fit text-2xl">
+          <Logo />
+        </div>
+
+        <div className="my-auto grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-2">
+          <section className="bg-sky-950 p-7 text-white sm:p-10 lg:flex lg:min-h-[34rem] lg:items-center lg:p-12">
+            <div className="max-w-lg">
+              <h1 className="text-3xl leading-tight font-extrabold sm:text-5xl">
+                Sua vontade de ajudar pode chegar mais longe.
+              </h1>
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-sky-100">
+                Encontre instituições, descubra o que elas precisam e acompanhe cada doação.
+              </p>
+            </div>
+          </section>
+
+          <section className="flex items-center justify-center p-7 sm:p-12 lg:p-14">
+            <div className="w-full max-w-md">
+              <h2 className="text-3xl font-extrabold sm:text-4xl">Entre no DonaBe</h2>
+              <p className="mt-4 leading-relaxed text-slate-600">
+                Acesse sua conta para acompanhar suas doações ou conectar sua instituição a quem
+                quer ajudar.
+              </p>
+
+              <div className="mt-8 space-y-4">
+                {loginFailed && <ErrorMessage message={LOGIN_FAILED_MESSAGE} />}
+                <a
+                  href={GOOGLE_LOGIN_URL}
+                  className={`${SECONDARY_CLASS} flex w-full items-center justify-center gap-3`}
+                >
+                  <GoogleIcon />
+                  Entrar com o Google
+                </a>
+                <p className="text-slate-600">
+                  No primeiro acesso você escolhe se quer doar ou se representa uma instituição.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <p className="pt-6 text-center text-sm text-slate-500">
+          Conectando pessoas dispostas a ajudar a instituições que fazem a diferença.
+        </p>
+      </div>
+    </main>
   );
 }

@@ -1,11 +1,19 @@
 import json
+from typing import Annotated
 
 import pytest
-from fastapi import Request, status
+from fastapi import Body, FastAPI, Request, status
+from fastapi.testclient import TestClient
 
-from src.api.error_handlers import respond_with_error, status_for
+from src.api.error_handlers import register_error_handlers, respond_with_error, status_for
 from src.connectors.exceptions import ExternalServiceError, RateLimitedError
-from src.domain.exceptions import CnpjNotFoundError, DomainError, UserAlreadyExistsError
+from src.domain.exceptions import (
+    CnpjNotFoundError,
+    DomainError,
+    InvalidTransitionError,
+    UnsupportedLegalNatureError,
+    UserAlreadyExistsError,
+)
 
 REQUEST = Request(
     {"type": "http", "method": "GET", "path": "/", "headers": [], "query_string": b""}
@@ -43,6 +51,16 @@ def test_a_domain_error_answers_with_its_own_message() -> None:
     }
 
 
+def test_an_unsupported_legal_nature_is_unprocessable() -> None:
+    error = UnsupportedLegalNatureError("2062 - Sociedade Empresária Limitada")
+
+    assert status_for(error) == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+def test_an_invalid_transition_is_a_conflict() -> None:
+    assert status_for(InvalidTransitionError()) == status.HTTP_409_CONFLICT
+
+
 def test_a_domain_error_without_its_own_status_is_a_bad_request() -> None:
     response = respond_with_error(REQUEST, NewRuleError())
 
@@ -55,8 +73,8 @@ def test_an_external_failure_logs_the_detail_and_hides_it_from_the_user(
 ) -> None:
     response = respond_with_error(REQUEST, ExternalServiceError("CNPJá answered HTTP 500"))
 
-    assert response.status_code == status.HTTP_502_BAD_GATEWAY
-    assert "retry-after" not in response.headers
+    assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert response.headers["retry-after"] == "60"
     assert body_of(response.body) == {"detail": EXTERNAL_FAILURE_MESSAGE}
     assert "CNPJá answered HTTP 500" in caplog.text
     assert EXTERNAL_FAILURE_MESSAGE not in caplog.text
@@ -106,3 +124,23 @@ def test_a_rate_limit_asks_the_client_to_retry_later() -> None:
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
     assert response.headers["retry-after"] == "60"
     assert body_of(response.body)["detail"].startswith("O limite de consultas")
+
+
+@pytest.mark.parametrize(
+    "body", [b'{"name": "\\ud800"}', b'{"name": NaN}'], ids=["lone surrogate", "NaN"]
+)
+def test_a_body_that_cannot_be_echoed_back_is_still_unprocessable(body: bytes) -> None:
+    app = FastAPI()
+    register_error_handlers(app)
+
+    @app.post("/names")
+    def read_name(name: Annotated[str, Body(embed=True, max_length=100)]) -> str:
+        return name
+
+    client = TestClient(app)
+    response = client.post("/names", content=body, headers={"content-type": "application/json"})
+    wrong_type = client.post("/names", json={"name": 1})
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+    assert response.json() == {"detail": "Os dados enviados contêm valores inválidos."}
+    assert wrong_type.json()["detail"][0]["type"] == "string_type"

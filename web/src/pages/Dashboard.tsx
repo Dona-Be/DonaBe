@@ -1,56 +1,202 @@
-import { useState } from "react";
-import { logout } from "../api/auth";
+import { Link } from "react-router";
+import {
+  listMyIntents,
+  listReceivedIntents,
+  type DonationIntent,
+  type DonationIntentStatus,
+} from "../api/intents";
 import { useAuth } from "../auth/useAuth";
-import { Button } from "../components/Button";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { friendlyMessage } from "../errors";
-import type { Role } from "../types/user";
+import { formatRelativeTime } from "../format";
+import { useIntents } from "../hooks/useIntents";
+import { routes } from "../routes";
+import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
 
-const roleLabels: Record<Role, string> = {
-  donor: "Doador",
-  manager: "Gestor de instituição",
-};
+function StatCard({ label, value }: Readonly<{ label: string; value: number }>) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-5">
+      <dt className="text-sm font-medium text-slate-600">{label}</dt>
+      <dd className="mt-2 text-3xl font-extrabold text-sky-900">{value}</dd>
+    </div>
+  );
+}
 
-export function Dashboard() {
-  const { user, setUser } = useAuth();
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+function WelcomePanel({ name, isDonor }: Readonly<{ name: string; isDonor: boolean }>) {
+  return (
+    <section className="rounded-2xl bg-sky-900 p-6 text-white sm:p-8">
+      <p className="text-sm font-semibold uppercase tracking-wide text-sky-200">
+        {isDonor ? "Painel do doador" : "Painel da instituição"}
+      </p>
+      <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">Olá, {name}</h1>
+      <p className="mt-3 max-w-xl text-sky-100">
+        {isDonor
+          ? "Acompanhe suas doações e encontre uma instituição que precisa da sua ajuda."
+          : "Acompanhe os interesses de doação e mantenha suas instituições em movimento."}
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link
+          to={isDonor ? routes.search : routes.newInstitution}
+          className="inline-flex min-h-12 items-center justify-center rounded-full bg-sky-300 px-6 font-bold text-sky-950 hover:bg-sky-200"
+        >
+          {isDonor ? "Encontrar instituições" : "Cadastrar instituição"}
+        </Link>
+        <Link
+          to={isDonor ? routes.myDonations : routes.receivedIntents}
+          className="inline-flex min-h-12 items-center justify-center rounded-full border border-sky-200 px-6 font-bold text-white hover:bg-sky-800"
+        >
+          {isDonor ? "Minhas doações" : "Interesses recebidos"}
+        </Link>
+      </div>
+    </section>
+  );
+}
 
-  if (!user) return null;
+interface SummaryProps {
+  isDonor: boolean;
+  loading: boolean;
+  total: number;
+  active: number;
+  completed: number;
+}
 
-  function handleLogout() {
-    setLoggingOut(true);
-    setErrorMessage(null);
-    logout()
-      .then(() => setUser(null))
-      .catch((error: unknown) => setErrorMessage(friendlyMessage(error)))
-      .finally(() => setLoggingOut(false));
+function Summary({ isDonor, loading, total, active, completed }: Readonly<SummaryProps>) {
+  return (
+    <section aria-label="Resumo das doações" className="space-y-3">
+      <h2 className="text-xl font-bold">Seu resumo</h2>
+      {loading ? (
+        <output className="block text-slate-600">Carregando seu resumo…</output>
+      ) : (
+        <dl className="grid gap-3 sm:grid-cols-3">
+          <StatCard
+            label={isDonor ? "Doações registradas" : "Interesses recebidos"}
+            value={total}
+          />
+          <StatCard label={isDonor ? "Em andamento" : "Aguardando contato"} value={active} />
+          <StatCard
+            label={isDonor ? "Entregues ou recebidas" : "Doações recebidas"}
+            value={completed}
+          />
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function ActivityEmptyState({ isDonor }: Readonly<{ isDonor: boolean }>) {
+  return (
+    <div className="mt-5 rounded-xl bg-slate-50 p-5">
+      <p className="font-semibold">
+        {isDonor ? "Suas doações aparecerão aqui." : "Os interesses recebidos aparecerão aqui."}
+      </p>
+      <p className="mt-1 text-sm text-slate-600">
+        {isDonor
+          ? "Encontre uma instituição e veja como você pode contribuir."
+          : "Cadastre uma instituição para começar a receber doações."}
+      </p>
+    </div>
+  );
+}
+
+function ActivityList({ intents }: Readonly<{ intents: DonationIntent[] }>) {
+  return (
+    <ul className="mt-5 divide-y divide-slate-100">
+      {intents.map((intent) => (
+        <li
+          key={intent.id}
+          className="flex flex-col gap-1 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        >
+          <div>
+            <p className="font-semibold">{intent.need_title}</p>
+            <p className="text-sm text-slate-600">{institutionName(intent)}</p>
+          </div>
+          <div className="flex items-center gap-3 text-sm text-slate-600">
+            <span className="rounded-full bg-sky-100 px-3 py-1 font-semibold text-sky-950">
+              {intentStatusLabels[intent.status]}
+            </span>
+            <time dateTime={intent.created_at}>{formatRelativeTime(intent.created_at)}</time>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ActivityContent({
+  intents,
+  isDonor,
+  loading,
+}: Readonly<{ intents: DonationIntent[]; isDonor: boolean; loading: boolean }>) {
+  if (loading) {
+    return <output className="mt-5 block text-slate-600">Carregando atividade…</output>;
   }
+  if (intents.length === 0) return <ActivityEmptyState isDonor={isDonor} />;
+  return <ActivityList intents={intents} />;
+}
+
+interface RecentActivityProps {
+  isDonor: boolean;
+  intents: DonationIntent[];
+  loading: boolean;
+}
+
+function RecentActivity({ isDonor, intents, loading }: Readonly<RecentActivityProps>) {
+  const destination = isDonor ? routes.myDonations : routes.receivedIntents;
+  const latestIntents = [...intents]
+    .sort((first, second) => Date.parse(second.created_at) - Date.parse(first.created_at))
+    .slice(0, 3);
 
   return (
-    <section className="mx-auto max-w-md space-y-4 rounded border border-slate-200 bg-white p-6">
-      <h1 className="text-2xl font-semibold">Olá, {user.name}</h1>
-      <p className="text-slate-600">Este é o seu painel. As funcionalidades vão aparecer aqui.</p>
-      <div className="flex items-center gap-3">
-        {user.picture_url && (
-          <img
-            src={user.picture_url}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="h-12 w-12 rounded-full"
-          />
-        )}
-        <dl className="text-sm">
-          <dt className="text-slate-500">E-mail</dt>
-          <dd>{user.email}</dd>
-          <dt className="mt-2 text-slate-500">Papel</dt>
-          <dd>{roleLabels[user.role]}</dd>
-        </dl>
+    <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-bold">Atividade recente</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {isDonor ? "Acompanhe o andamento das suas doações." : "Veja os últimos interesses."}
+          </p>
+        </div>
+        <Link to={destination} className="font-semibold text-sky-800 underline underline-offset-2">
+          Ver todas
+        </Link>
       </div>
-      <Button disabled={loggingOut} onClick={handleLogout}>
-        Sair de todos os aparelhos
-      </Button>
-      {errorMessage && <ErrorMessage message={errorMessage} />}
+      <ActivityContent intents={latestIntents} isDonor={isDonor} loading={loading} />
     </section>
+  );
+}
+
+export function Dashboard() {
+  const { user, role } = useAuth();
+  const { intents, loading, loadError } = useIntents(
+    role === "manager" ? listReceivedIntents : listMyIntents,
+  );
+
+  if (!user || !role) return null;
+
+  const isDonor = role === "donor";
+  const active = isDonor
+    ? intents.filter((intent) => activeStatuses.includes(intent.status)).length
+    : intents.filter((intent) => intent.status === "registered").length;
+  const completedStatuses: DonationIntentStatus[] = isDonor
+    ? ["delivered", "received"]
+    : ["received"];
+  const completed = intents.filter((intent) => completedStatuses.includes(intent.status)).length;
+
+  return (
+    <div className="space-y-6">
+      <WelcomePanel name={user.name} isDonor={isDonor} />
+      {loadError ? (
+        <ErrorMessage message={loadError} />
+      ) : (
+        <>
+          <Summary
+            isDonor={isDonor}
+            loading={loading}
+            total={intents.length}
+            active={active}
+            completed={completed}
+          />
+          <RecentActivity isDonor={isDonor} intents={intents} loading={loading} />
+        </>
+      )}
+    </div>
   );
 }

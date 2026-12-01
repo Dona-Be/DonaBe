@@ -6,6 +6,12 @@ class Role(StrEnum):
     MANAGER = "manager"
 
 
+class InstitutionType(StrEnum):
+    ASSOCIATION = "association"
+    FOUNDATION = "foundation"
+    RELIGIOUS_ORGANIZATION = "religious_organization"
+
+
 class Cause(StrEnum):
     CHILDREN_AND_TEENAGERS = "children_and_teenagers"
     ELDERLY = "elderly"
@@ -26,12 +32,6 @@ class Verdict(StrEnum):
     UNLIKELY = "unlikely"
 
 
-class NeedType(StrEnum):
-    ITEMS = "items"
-    VOLUNTEERS = "volunteers"
-    MONEY = "money"
-
-
 class NeedStatus(StrEnum):
     OPEN = "open"
     FULFILLED = "fulfilled"
@@ -41,10 +41,30 @@ class NeedStatus(StrEnum):
 class DonationIntentStatus(StrEnum):
     REGISTERED = "registered"
     IN_CONTACT = "in_contact"
-    COMPLETED = "completed"
+    DELIVERY_SCHEDULED = "delivery_scheduled"
+    DELIVERED = "delivered"
+    RECEIVED = "received"
     CANCELLED = "cancelled"
 
 
 ACTIVE_INTENT_STATUSES = frozenset(
-    {DonationIntentStatus.REGISTERED, DonationIntentStatus.IN_CONTACT}
+    {
+        DonationIntentStatus.REGISTERED,
+        DonationIntentStatus.IN_CONTACT,
+        DonationIntentStatus.DELIVERY_SCHEDULED,
+        DonationIntentStatus.DELIVERED,
+    }
 )
+
+
+class NotificationType(StrEnum):
+    INTENT_REGISTERED = "intent_registered"
+    INTENT_CANCELLED = "intent_cancelled"
+    INTENT_DELIVERED = "intent_delivered"
+    INTENT_STATUS_CHANGED = "intent_status_changed"
+
+
+class SearchStrategyName(StrEnum):
+    NEAREST = "nearest"
+    BEST_MATCH = "best_match"
+    CAUSE_TEXT = "cause_text"
