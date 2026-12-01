@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, MANAGER_SESSION, mockFetch, renderApp, requestsMade } from "./helpers";
-import { buttonsIn, CONFLICT, INTENT } from "./intents";
+import { buttonsIn, CONFLICT, CONTACT, INTENT } from "./intents";
 
 const CARD = "Doação para Instituição";
 const SCHEDULED = {
@@ -16,6 +16,8 @@ function openPage(intents: unknown[], responses: Parameters<typeof mockFetch>[0]
   const fetchMock = mockFetch({
     ...DONOR_SESSION,
     "GET /api/intents/me": { body: intents },
+    "GET /api/intents/10/contact": { body: CONTACT },
+    "GET /api/intents/11/contact": { body: CONTACT },
     ...responses,
   });
   return { fetchMock, user: renderApp("/minhas-doacoes") };
@@ -36,6 +38,11 @@ describe("MyDonations", () => {
     expect(screen.getByText("Necessidade: Cobertores")).toBeTruthy();
     expect(screen.getByText("Posso entregar amanhã.")).toBeTruthy();
     expect(screen.getByText("Status: Entrega agendada")).toBeTruthy();
+    const contactLink = await screen.findByRole("link", { name: "Falar com a instituição" });
+    expect(contactLink.getAttribute("href")).toBe(
+      "https://wa.me/551120000000?text=Ol%C3%A1!%20Quero%20falar%20sobre%20Cobertores.",
+    );
+    expect(contactLink.getAttribute("target")).toBe("_blank");
     expect(await steps()).toEqual([
       "Registrada25/11/2026",
       "Em contato26/11/2026",
@@ -46,6 +53,22 @@ describe("MyDonations", () => {
     const current = screen.getByRole("listitem", { current: "step" });
     expect(current.textContent).toBe("Entrega agendada02/01/2030, 10:00");
     expect(buttonsIn(CARD)).toEqual(["Marcar como entregue", "Cancelar"]);
+  });
+
+  it("shows a disabled contact button when the institution has no phone", async () => {
+    openPage([INTENT], {
+      "GET /api/intents/10/contact": { body: { ...CONTACT, phone: null } },
+    });
+
+    expect(await screen.findByRole("button", { name: "Falar com a instituição" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(
+        "Não há telefone cadastrado para este contato.",
+      ),
+    );
   });
 
   it("keeps only the reached steps of a cancelled donation", async () => {

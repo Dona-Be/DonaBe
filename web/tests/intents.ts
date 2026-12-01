@@ -26,6 +26,12 @@ export const OPEN_NEED = {
   quantity: "20",
 };
 
+export const CONTACT = {
+  recipient_name: "Instituição",
+  phone: "551120000000",
+  message: "Olá! Quero falar sobre Cobertores.",
+};
+
 export const CONFLICT = {
   status: 409,
   body: { detail: "Não é possível fazer essa mudança de status na intenção de doação." },

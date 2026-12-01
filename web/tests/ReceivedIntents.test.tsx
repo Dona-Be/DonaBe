@@ -11,7 +11,7 @@ import {
   renderApp,
   requestsMade,
 } from "./helpers";
-import { buttonsIn, CONFLICT, INTENT } from "./intents";
+import { buttonsIn, CONFLICT, CONTACT, INTENT } from "./intents";
 
 const SCHEDULED_FOR = new Date(2030, 0, 2, 10, 0).toISOString();
 
@@ -24,6 +24,9 @@ function openPage(intents: unknown[], responses: Parameters<typeof mockFetch>[0]
     ...MANAGER_SESSION,
     "GET /api/institutions/me": { body: [INSTITUTION] },
     "GET /api/institutions/1/intents": { body: intents },
+    ...Object.fromEntries(
+      [1, 2, 3, 4, 5, 6].map((id) => [`GET /api/intents/${String(id)}/contact`, { body: CONTACT }]),
+    ),
     ...responses,
   });
   return { fetchMock, user: renderApp("/interesses-recebidos") };
@@ -44,12 +47,17 @@ describe("ReceivedIntents", () => {
 
     expect(await screen.findByRole("heading", { name: "Interesses recebidos" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { name: "Cobertores" })).toHaveLength(6);
+    const contactLinks = await screen.findAllByRole("link", { name: "Falar com o doador" });
     expect(buttonsIn("Interesse 1")).toEqual(["Em contato", "Cancelar"]);
     expect(buttonsIn("Interesse 2")).toEqual(["Agendar entrega", "Cancelar"]);
     expect(buttonsIn("Interesse 3")).toEqual(["Cancelar"]);
     expect(buttonsIn("Interesse 4")).toEqual(["Confirmar recebimento"]);
     expect(buttonsIn("Interesse 5")).toEqual([]);
     expect(buttonsIn("Interesse 6")).toEqual([]);
+    expect(contactLinks[0].getAttribute("href")).toBe(
+      "https://wa.me/551120000000?text=Ol%C3%A1!%20Quero%20falar%20sobre%20Cobertores.",
+    );
+    expect(contactLinks[0].getAttribute("target")).toBe("_blank");
     expect(screen.getByText("Status: Entrega agendada")).toBeTruthy();
     expect(screen.getByText("Entrega agendada para 02/01/2030, 10:00")).toBeTruthy();
   });

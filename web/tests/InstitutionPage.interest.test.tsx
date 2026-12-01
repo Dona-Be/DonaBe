@@ -9,11 +9,14 @@ import {
   renderApp,
   requestsMade,
 } from "./helpers";
-import { INSTITUTION_PAGE, INTENT, OPEN_NEED } from "./intents";
+import { CONTACT, INSTITUTION_PAGE, INTENT, OPEN_NEED } from "./intents";
 
 const REGISTER = "POST /api/needs/1/intents";
 const MINE = "GET /api/intents/me";
 const PAGE_WITH_NEED = { body: { ...INSTITUTION, open_needs: [OPEN_NEED] } };
+const CONTACT_RESPONSE = {
+  "GET /api/institutions/1/contact?need_id=1": { body: CONTACT },
+};
 
 function needTitle(element: HTMLElement): string | null | undefined {
   return element.closest("li")?.querySelector("h3")?.textContent;
@@ -24,6 +27,7 @@ describe("InstitutionPage interest", () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: PAGE_WITH_NEED,
+      ...CONTACT_RESPONSE,
       [REGISTER]: { body: INTENT },
     });
     const user = renderApp("/instituicoes/1");
@@ -40,6 +44,7 @@ describe("InstitutionPage interest", () => {
     mockFetch({
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: PAGE_WITH_NEED,
+      ...CONTACT_RESPONSE,
       [REGISTER]: { status: 409, body: { detail } },
     });
     const user = renderApp("/instituicoes/1");
@@ -60,6 +65,8 @@ describe("InstitutionPage interest", () => {
     mockFetch({
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: { body: { ...INSTITUTION, open_needs: needs } },
+      ...CONTACT_RESPONSE,
+      "GET /api/institutions/1/contact?need_id=2": { body: CONTACT },
       [MINE]: { body: mine },
     });
     renderApp("/instituicoes/1");
