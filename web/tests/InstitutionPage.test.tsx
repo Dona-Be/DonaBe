@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, INSTITUTION, mockFetch, renderApp, requestsMade } from "./helpers";
 import { CONTACT, INSTITUTION_PAGE, OPEN_NEED } from "./intents";
@@ -62,15 +62,11 @@ describe("InstitutionPage", () => {
 
     renderApp("/instituicoes/1");
 
-    expect(await screen.findByRole("button", { name: "Falar com a instituição" })).toHaveProperty(
-      "disabled",
-      true,
-    );
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe(
-        "Não há telefone cadastrado para este contato.",
-      ),
-    );
+    const button = await screen.findByRole("button", {
+      name: "Falar com a instituição",
+      description: "A instituição não cadastrou telefone.",
+    });
+    expect(button).toHaveProperty("disabled", true);
   });
 
   it("shows an institution without trade name, causes, contacts or needs", async () => {

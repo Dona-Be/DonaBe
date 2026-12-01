@@ -139,19 +139,8 @@ function NeedsSection({
                 <h3 className="font-bold">{need.title}</h3>
                 {need.quantity && <p className="text-slate-600">Quantidade: {need.quantity}</p>}
                 <p className="whitespace-pre-line">{need.description}</p>
-                {role === "donor" && (
-                  <div className="mt-4">
-                    <WhatsAppContactButton
-                      label="Falar com a instituição"
-                      load={() => getInstitutionContact(institutionId, need.id)}
-                    />
-                  </div>
-                )}
-                {role === "donor" && hasInterest(need.id) ? (
-                  <p className="mt-3 font-semibold text-sky-800">Interesse registrado</p>
-                ) : (
-                  role === "donor" &&
-                  (activeNeed === need.id ? (
+                {role === "donor" &&
+                  (activeNeed === need.id && !hasInterest(need.id) ? (
                     <InterestForm
                       need={need}
                       onRegistered={(intent) => {
@@ -161,15 +150,27 @@ function NeedsSection({
                       onCancel={() => setActiveNeed(null)}
                     />
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setActiveNeed(need.id)}
-                      className={`${PRIMARY_CLASS} mt-4`}
-                    >
-                      Quero doar
-                    </button>
-                  ))
-                )}
+                    <div className="mt-4 flex flex-wrap items-start gap-3">
+                      {hasInterest(need.id) ? (
+                        <p className="font-semibold text-sky-800 sm:leading-14">
+                          Interesse registrado
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveNeed(need.id)}
+                          className={PRIMARY_CLASS}
+                        >
+                          Quero doar
+                        </button>
+                      )}
+                      <WhatsAppContactButton
+                        label="Falar com a instituição"
+                        noPhoneHint="A instituição não cadastrou telefone."
+                        load={() => getInstitutionContact(institutionId, need.id)}
+                      />
+                    </div>
+                  ))}
               </li>
             ))}
           </ul>

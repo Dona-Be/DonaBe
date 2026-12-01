@@ -90,12 +90,15 @@ export function MyDonations() {
                 <p>Status: {intentStatusLabels[intent.status]}</p>
                 {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
               </div>
-              <WhatsAppContactButton
-                label="Falar com a instituição"
-                load={() => getIntentContact(intent.id)}
-              />
               <Timeline intent={intent} />
               <div className="flex flex-wrap gap-3 empty:hidden">
+                {intent.status !== "cancelled" && (
+                  <WhatsAppContactButton
+                    label="Falar com a instituição"
+                    noPhoneHint="A instituição não cadastrou telefone."
+                    load={() => getIntentContact(intent.id)}
+                  />
+                )}
                 {intent.status === "delivery_scheduled" && (
                   <SecondaryButton
                     disabled={action.pending}

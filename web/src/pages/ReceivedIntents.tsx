@@ -75,6 +75,18 @@ function ScheduleForm({
   );
 }
 
+function DonorContact({ intent }: Readonly<{ intent: DonationIntent }>) {
+  // The API hides the donor phone once the interest is cancelled
+  if (intent.status === "cancelled") return null;
+  return (
+    <WhatsAppContactButton
+      label="Falar com o doador"
+      noPhoneHint="O doador não cadastrou telefone."
+      load={() => getIntentContact(intent.id)}
+    />
+  );
+}
+
 interface IntentCardProps {
   intent: DonationIntent;
   action: ReturnType<typeof useAction>;
@@ -105,7 +117,6 @@ function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardP
           </p>
         )}
       </div>
-      <WhatsAppContactButton label="Falar com o doador" load={() => getIntentContact(intent.id)} />
       {scheduling ? (
         <ScheduleForm
           intent={intent}
@@ -117,6 +128,7 @@ function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardP
         />
       ) : (
         <div className="flex flex-wrap gap-3 empty:hidden">
+          <DonorContact intent={intent} />
           {intent.status === "registered" && (
             <SecondaryButton disabled={action.pending} onClick={() => change(contactIntent)}>
               Em contato

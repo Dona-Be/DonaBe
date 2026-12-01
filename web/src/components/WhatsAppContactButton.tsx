@@ -1,18 +1,23 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import type { PublicContact } from "../api/contacts";
 import { friendlyMessage } from "../errors";
-import { ErrorMessage } from "./ErrorMessage";
 import { SECONDARY_CLASS } from "./Button";
 
 interface WhatsAppContactButtonProps {
   label: string;
+  noPhoneHint: string;
   load: () => Promise<PublicContact>;
 }
 
-export function WhatsAppContactButton({ label, load }: Readonly<WhatsAppContactButtonProps>) {
+export function WhatsAppContactButton({
+  label,
+  noPhoneHint,
+  load,
+}: Readonly<WhatsAppContactButtonProps>) {
   const [contact, setContact] = useState<PublicContact | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // Cards key this button by id, so a new load is the same contact
+  const hintId = useId();
+  // Each card is keyed by its id, so a new load fetches the same contact
   const loadContact = useEffectEvent(load);
 
   useEffect(() => {
@@ -29,36 +34,36 @@ export function WhatsAppContactButton({ label, load }: Readonly<WhatsAppContactB
     };
   }, []);
 
-  if (errorMessage) return <ErrorMessage message={errorMessage} />;
-  if (!contact) {
+  if (contact?.phone) {
+    const href = `https://wa.me/${contact.phone}?text=${encodeURIComponent(contact.message)}`;
     return (
-      <span role="status" className="block text-sm text-slate-600">
-        Carregando contato…
-      </span>
-    );
-  }
-  if (!contact.phone) {
-    return (
-      <div className="space-y-2">
-        <button type="button" disabled className={SECONDARY_CLASS}>
-          {label}
-        </button>
-        <span role="status" className="block text-sm text-slate-600">
-          Não há telefone cadastrado para este contato.
-        </span>
-      </div>
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className={`${SECONDARY_CLASS} inline-flex items-center justify-center`}
+      >
+        {label}
+      </a>
     );
   }
 
-  const href = `https://wa.me/${contact.phone}?text=${encodeURIComponent(contact.message)}`;
+  const hint = errorMessage ?? (contact && noPhoneHint);
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className={`${SECONDARY_CLASS} inline-flex items-center justify-center`}
-    >
-      {label}
-    </a>
+    <div className="flex flex-col items-start gap-1">
+      <button
+        type="button"
+        disabled
+        aria-describedby={hint ? hintId : undefined}
+        className={SECONDARY_CLASS}
+      >
+        {label}
+      </button>
+      {hint && (
+        <p id={hintId} className="w-0 min-w-full text-sm text-slate-600">
+          {hint}
+        </p>
+      )}
+    </div>
   );
 }

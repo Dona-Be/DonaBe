@@ -60,15 +60,11 @@ describe("MyDonations", () => {
       "GET /api/intents/10/contact": { body: { ...CONTACT, phone: null } },
     });
 
-    expect(await screen.findByRole("button", { name: "Falar com a instituição" })).toHaveProperty(
-      "disabled",
-      true,
-    );
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe(
-        "Não há telefone cadastrado para este contato.",
-      ),
-    );
+    const button = await screen.findByRole("button", {
+      name: "Falar com a instituição",
+      description: "A instituição não cadastrou telefone.",
+    });
+    expect(button).toHaveProperty("disabled", true);
   });
 
   it("keeps only the reached steps of a cancelled donation", async () => {
