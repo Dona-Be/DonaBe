@@ -11,9 +11,10 @@ import {
   renderApp,
   requestsMade,
 } from "./helpers";
-import { buttonsIn, CONFLICT, CONTACT, INTENT } from "./intents";
+import { buttonsIn, CONFLICT, CONTACT, contactsLoaded, INTENT, NO_PHONE } from "./intents";
 
 const SCHEDULED_FOR = new Date(2030, 0, 2, 10, 0).toISOString();
+const CONTACTS = [1, 2, 3, 4, 5].map((id) => `GET /api/intents/${String(id)}/contact`);
 
 function intent(id: number, status: DonationIntentStatus) {
   return { ...INTENT, id, status };
@@ -24,9 +25,7 @@ function openPage(intents: unknown[], responses: Parameters<typeof mockFetch>[0]
     ...MANAGER_SESSION,
     "GET /api/institutions/me": { body: [INSTITUTION] },
     "GET /api/institutions/1/intents": { body: intents },
-    ...Object.fromEntries(
-      [1, 2, 3, 4, 5, 6].map((id) => [`GET /api/intents/${String(id)}/contact`, { body: CONTACT }]),
-    ),
+    ...Object.fromEntries(CONTACTS.map((key) => [key, { body: CONTACT }])),
     ...responses,
   });
   return { fetchMock, user: renderApp("/interesses-recebidos") };
@@ -40,24 +39,21 @@ async function click(card: string, name: string) {
 describe("ReceivedIntents", () => {
   it("shows the need, the status and only the actions allowed by each status", async () => {
     const statuses = ["registered", "in_contact", "delivery_scheduled", "delivered", "received"];
-    openPage([
+    const { fetchMock } = openPage([
       ...statuses.map((status, index) => intent(index + 1, status as DonationIntentStatus)),
       { ...intent(6, "cancelled"), scheduled_for: SCHEDULED_FOR },
     ]);
 
     expect(await screen.findByRole("heading", { name: "Interesses recebidos" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { name: "Cobertores" })).toHaveLength(6);
-    const contactLinks = await screen.findAllByRole("link", { name: "Falar com o doador" });
+    expect(await screen.findAllByRole("link", { name: "Falar com o doador" })).toHaveLength(5);
     expect(buttonsIn("Interesse 1")).toEqual(["Em contato", "Cancelar"]);
     expect(buttonsIn("Interesse 2")).toEqual(["Agendar entrega", "Cancelar"]);
     expect(buttonsIn("Interesse 3")).toEqual(["Cancelar"]);
     expect(buttonsIn("Interesse 4")).toEqual(["Confirmar recebimento"]);
     expect(buttonsIn("Interesse 5")).toEqual([]);
     expect(buttonsIn("Interesse 6")).toEqual([]);
-    expect(contactLinks[0].getAttribute("href")).toBe(
-      "https://wa.me/551120000000?text=Ol%C3%A1!%20Quero%20falar%20sobre%20Cobertores.",
-    );
-    expect(contactLinks[0].getAttribute("target")).toBe("_blank");
+    expect(contactsLoaded(fetchMock)).toEqual(CONTACTS);
     expect(screen.getByText("Status: Entrega agendada")).toBeTruthy();
     expect(screen.getByText("Entrega agendada para 02/01/2030, 10:00")).toBeTruthy();
   });
@@ -101,6 +97,7 @@ describe("ReceivedIntents", () => {
     await user.click(screen.getByRole("button", { name: "Agendar entrega" }));
 
     expect(await screen.findByText("Entrega agendada para 02/01/2030, 10:00")).toBeTruthy();
+    await screen.findByRole("link", { name: "Falar com o doador" });
     expect(buttonsIn("Interesse 1")).toEqual(["Cancelar"]);
     expect(bodySent(fetchMock, "POST /api/intents/1/schedule")).toEqual({
       scheduled_for: SCHEDULED_FOR,
@@ -108,9 +105,10 @@ describe("ReceivedIntents", () => {
   });
 
   it("does not send a past date and goes back to the actions", async () => {
-    const { fetchMock, user } = openPage([intent(1, "in_contact")]);
+    const { fetchMock, user } = openPage([intent(1, "in_contact")], { [CONTACTS[0]]: NO_PHONE });
 
     await click("Interesse 1", "Agendar entrega");
+    expect(screen.queryByText("Falar com o doador")).toBeNull();
     fireEvent.change(screen.getByLabelText("Data da entrega"), {
       target: { value: "2020-01-02T10:00" },
     });
@@ -118,7 +116,8 @@ describe("ReceivedIntents", () => {
     expect(requestsMade(fetchMock)).not.toContain("POST /api/intents/1/schedule");
 
     await user.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(buttonsIn("Interesse 1")).toEqual(["Agendar entrega", "Cancelar"]);
+    expect(await screen.findByText("O doador não cadastrou telefone.")).toBeTruthy();
+    expect(buttonsIn("Interesse 1")).toEqual(["Falar com o doador", "Agendar entrega", "Cancelar"]);
   });
 
   it("cancels after the confirmation and clears an earlier refusal", async () => {

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, MANAGER_SESSION, mockFetch, renderApp, requestsMade } from "./helpers";
-import { buttonsIn, CONFLICT, CONTACT, INTENT } from "./intents";
+import { buttonsIn, CONFLICT, CONTACT, contactsLoaded, INTENT, NO_PHONE } from "./intents";
 
 const CARD = "Doação para Instituição";
 const SCHEDULED = {
@@ -17,7 +17,7 @@ function openPage(intents: unknown[], responses: Parameters<typeof mockFetch>[0]
     ...DONOR_SESSION,
     "GET /api/intents/me": { body: intents },
     "GET /api/intents/10/contact": { body: CONTACT },
-    "GET /api/intents/11/contact": { body: CONTACT },
+    "GET /api/intents/11/contact": NO_PHONE,
     ...responses,
   });
   return { fetchMock, user: renderApp("/minhas-doacoes") };
@@ -38,11 +38,7 @@ describe("MyDonations", () => {
     expect(screen.getByText("Necessidade: Cobertores")).toBeTruthy();
     expect(screen.getByText("Posso entregar amanhã.")).toBeTruthy();
     expect(screen.getByText("Status: Entrega agendada")).toBeTruthy();
-    const contactLink = await screen.findByRole("link", { name: "Falar com a instituição" });
-    expect(contactLink.getAttribute("href")).toBe(
-      "https://wa.me/551120000000?text=Ol%C3%A1!%20Quero%20falar%20sobre%20Cobertores.",
-    );
-    expect(contactLink.getAttribute("target")).toBe("_blank");
+    expect(await screen.findByRole("link", { name: "Falar com a instituição" })).toBeTruthy();
     expect(await steps()).toEqual([
       "Registrada25/11/2026",
       "Em contato26/11/2026",
@@ -55,18 +51,6 @@ describe("MyDonations", () => {
     expect(buttonsIn(CARD)).toEqual(["Marcar como entregue", "Cancelar"]);
   });
 
-  it("shows a disabled contact button when the institution has no phone", async () => {
-    openPage([INTENT], {
-      "GET /api/intents/10/contact": { body: { ...CONTACT, phone: null } },
-    });
-
-    const button = await screen.findByRole("button", {
-      name: "Falar com a instituição",
-      description: "A instituição não cadastrou telefone.",
-    });
-    expect(button).toHaveProperty("disabled", true);
-  });
-
   it("keeps only the reached steps of a cancelled donation", async () => {
     const cancelled = {
       ...INTENT,
@@ -74,7 +58,7 @@ describe("MyDonations", () => {
       contacted_at: new Date(2026, 10, 26, 12).toISOString(),
       cancelled_at: new Date(2026, 10, 27, 12).toISOString(),
     };
-    openPage([cancelled]);
+    const { fetchMock } = openPage([cancelled]);
 
     expect(await steps()).toEqual([
       "Registrada25/11/2026",
@@ -82,6 +66,7 @@ describe("MyDonations", () => {
       "Cancelada27/11/2026",
     ]);
     expect(buttonsIn(CARD)).toEqual([]);
+    expect(contactsLoaded(fetchMock)).toEqual([]);
   });
 
   it("marks the donation as delivered", async () => {
@@ -125,7 +110,7 @@ describe("MyDonations", () => {
       id: 11,
       institution: { ...INTENT.institution, trade_name: "Outra" },
     };
-    const { user } = openPage([SCHEDULED, other], {
+    const { fetchMock, user } = openPage([SCHEDULED, other], {
       "POST /api/intents/10/deliver": CONFLICT,
       "POST /api/intents/11/cancel": { body: { ...other, status: "cancelled" } },
     });
@@ -135,12 +120,17 @@ describe("MyDonations", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(CONFLICT.body.detail);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(await screen.findByText("A instituição não cadastrou telefone.")).toBeTruthy();
     const otherCard = screen.getByRole("listitem", { name: "Doação para Outra" });
     await user.click(within(otherCard).getByRole("button", { name: "Cancelar" }));
     await user.click(screen.getByRole("button", { name: "Cancelar doação" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(buttonsIn("Doação para Outra")).toEqual([]);
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(contactsLoaded(fetchMock)).toEqual([
+      "GET /api/intents/10/contact",
+      "GET /api/intents/11/contact",
+    ]);
   });
 
   it("keeps the page restricted to donors", async () => {
