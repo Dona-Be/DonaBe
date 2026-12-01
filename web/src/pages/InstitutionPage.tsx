@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router";
+import { getInstitutionContact } from "../api/contacts";
 import {
   listMyIntents,
   registerIntent,
@@ -142,7 +143,7 @@ function NeedsSection({
                   <div className="mt-4">
                     <WhatsAppContactButton
                       label="Falar com a instituição"
-                      target={{ type: "institution", institutionId, needId: need.id }}
+                      load={() => getInstitutionContact(institutionId, need.id)}
                     />
                   </div>
                 )}

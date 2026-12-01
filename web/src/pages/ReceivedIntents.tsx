@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getIntentContact } from "../api/contacts";
 import {
   contactIntent,
   listReceivedIntents,
@@ -104,10 +105,7 @@ function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardP
           </p>
         )}
       </div>
-      <WhatsAppContactButton
-        label="Falar com o doador"
-        target={{ type: "intent", intentId: intent.id }}
-      />
+      <WhatsAppContactButton label="Falar com o doador" load={() => getIntentContact(intent.id)} />
       {scheduling ? (
         <ScheduleForm
           intent={intent}

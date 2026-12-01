@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getIntentContact } from "../api/contacts";
 import {
   deliverIntent,
   listMyIntents,
@@ -91,7 +92,7 @@ export function MyDonations() {
               </div>
               <WhatsAppContactButton
                 label="Falar com a instituição"
-                target={{ type: "intent", intentId: intent.id }}
+                load={() => getIntentContact(intent.id)}
               />
               <Timeline intent={intent} />
               <div className="flex flex-wrap gap-3 empty:hidden">
