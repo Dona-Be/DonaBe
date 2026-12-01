@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { mockFetch, renderApp } from "./helpers";
-import { INTENT } from "./intents";
+import { CONTACT, INTENT } from "./intents";
 import { count, DONOR_SESSION, FIRST_PAGE, notification, UNREAD_COUNT } from "./notifications";
 
 type Responses = Parameters<typeof mockFetch>[0];
@@ -19,6 +19,7 @@ function openPage(mine: Responses[string]) {
     [FIRST_PAGE]: { body: [CONTACTED] },
     "POST /api/notifications/1/read": { status: 204 },
     [MINE]: mine,
+    "GET /api/intents/10/contact": { body: CONTACT },
   };
   mockFetch(responses);
   return { responses, user: renderApp("/minhas-doacoes") };

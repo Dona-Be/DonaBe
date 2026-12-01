@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getIntentContact } from "../api/contacts";
 import {
   deliverIntent,
   listMyIntents,
@@ -8,6 +9,7 @@ import {
 import { SecondaryButton } from "../components/Button";
 import { CancelIntentDialog } from "../components/CancelIntentDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
 import { formatDate, formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
@@ -90,6 +92,13 @@ export function MyDonations() {
               </div>
               <Timeline intent={intent} />
               <div className="flex flex-wrap gap-3 empty:hidden">
+                {intent.status !== "cancelled" && (
+                  <WhatsAppContactButton
+                    label="Falar com a instituição"
+                    noPhoneHint="A instituição não cadastrou telefone."
+                    load={() => getIntentContact(intent.id)}
+                  />
+                )}
                 {intent.status === "delivery_scheduled" && (
                   <SecondaryButton
                     disabled={action.pending}

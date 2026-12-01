@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getIntentContact } from "../api/contacts";
 import {
   contactIntent,
   listReceivedIntents,
@@ -11,6 +12,7 @@ import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { CancelIntentDialog } from "../components/CancelIntentDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { TextField } from "../components/TextField";
+import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
 import { formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
@@ -73,6 +75,18 @@ function ScheduleForm({
   );
 }
 
+function DonorContact({ intent }: Readonly<{ intent: DonationIntent }>) {
+  // The API hides the donor phone once the interest is cancelled
+  if (intent.status === "cancelled") return null;
+  return (
+    <WhatsAppContactButton
+      label="Falar com o doador"
+      noPhoneHint="O doador não cadastrou telefone."
+      load={() => getIntentContact(intent.id)}
+    />
+  );
+}
+
 interface IntentCardProps {
   intent: DonationIntent;
   action: ReturnType<typeof useAction>;
@@ -114,6 +128,7 @@ function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardP
         />
       ) : (
         <div className="flex flex-wrap gap-3 empty:hidden">
+          <DonorContact intent={intent} />
           {intent.status === "registered" && (
             <SecondaryButton disabled={action.pending} onClick={() => change(contactIntent)}>
               Em contato

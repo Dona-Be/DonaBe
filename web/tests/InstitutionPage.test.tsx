@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DONOR_SESSION, INSTITUTION, mockFetch, renderApp, requestsMade } from "./helpers";
-import { INSTITUTION_PAGE, OPEN_NEED } from "./intents";
+import { CONTACT, contactsLoaded, INSTITUTION_PAGE, NO_PHONE, OPEN_NEED } from "./intents";
 
 const ADDRESS = "Avenida Prof Ascendino Reis, 724, VL Clementino, São Paulo, SP, 04027-000";
 const NOT_FOUND = "Instituição não encontrada.";
@@ -13,9 +13,11 @@ function link(name: string): string | null {
 describe("InstitutionPage", () => {
   it("shows a donor the data, open needs and contacts of an institution", async () => {
     const needs = [OPEN_NEED, { ...OPEN_NEED, id: 2, title: "Fraldas", quantity: null }];
-    mockFetch({
+    const fetchMock = mockFetch({
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: { body: { ...INSTITUTION, open_needs: needs } },
+      "GET /api/institutions/1/contact?need_id=1": { body: CONTACT },
+      "GET /api/institutions/1/contact?need_id=2": NO_PHONE,
     });
 
     renderApp("/instituicoes/1");
@@ -35,6 +37,12 @@ describe("InstitutionPage", () => {
       "Quantidade: 20",
     ]);
     expect(screen.getAllByText(OPEN_NEED.description)).toHaveLength(2);
+    expect(await screen.findAllByRole("link", { name: "Falar com a instituição" })).toHaveLength(1);
+    expect(await screen.findByText("A instituição não cadastrou telefone.")).toBeTruthy();
+    expect(contactsLoaded(fetchMock)).toEqual([
+      "GET /api/institutions/1/contact?need_id=1",
+      "GET /api/institutions/1/contact?need_id=2",
+    ]);
     expect(screen.getByText("(11) 2000-0000")).toBeTruthy();
     expect(link("contato@exemplo.org")).toBe("mailto:contato@exemplo.org");
     expect(link("exemplo.org")).toBe(INSTITUTION.website);

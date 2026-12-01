@@ -9,11 +9,15 @@ import {
   renderApp,
   requestsMade,
 } from "./helpers";
-import { INSTITUTION_PAGE, INTENT, OPEN_NEED } from "./intents";
+import { CONTACT, INSTITUTION_PAGE, INTENT, OPEN_NEED } from "./intents";
 
 const REGISTER = "POST /api/needs/1/intents";
+const CONTACT_LABEL = "Falar com a instituição";
 const MINE = "GET /api/intents/me";
 const PAGE_WITH_NEED = { body: { ...INSTITUTION, open_needs: [OPEN_NEED] } };
+const CONTACT_RESPONSE = {
+  "GET /api/institutions/1/contact?need_id=1": { body: CONTACT },
+};
 
 function needTitle(element: HTMLElement): string | null | undefined {
   return element.closest("li")?.querySelector("h3")?.textContent;
@@ -24,10 +28,13 @@ describe("InstitutionPage interest", () => {
     const fetchMock = mockFetch({
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: PAGE_WITH_NEED,
+      ...CONTACT_RESPONSE,
       [REGISTER]: { body: INTENT },
     });
     const user = renderApp("/instituicoes/1");
-    await user.click(await screen.findByRole("button", { name: "Quero doar" }));
+    await screen.findByRole("link", { name: CONTACT_LABEL });
+    await user.click(screen.getByRole("button", { name: "Quero doar" }));
+    expect(screen.queryByRole("link", { name: CONTACT_LABEL })).toBeNull();
     await user.type(screen.getByLabelText("Mensagem (opcional)"), "Posso entregar amanhã.");
     await user.click(screen.getByRole("button", { name: "Confirmar interesse" }));
 
@@ -40,6 +47,7 @@ describe("InstitutionPage interest", () => {
     mockFetch({
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: PAGE_WITH_NEED,
+      ...CONTACT_RESPONSE,
       [REGISTER]: { status: 409, body: { detail } },
     });
     const user = renderApp("/instituicoes/1");
@@ -60,12 +68,16 @@ describe("InstitutionPage interest", () => {
     mockFetch({
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: { body: { ...INSTITUTION, open_needs: needs } },
+      ...CONTACT_RESPONSE,
+      "GET /api/institutions/1/contact?need_id=2": { body: CONTACT },
       [MINE]: { body: mine },
     });
     renderApp("/instituicoes/1");
 
     expect(needTitle(await screen.findByText("Interesse registrado"))).toBe("Cobertores");
     expect(needTitle(screen.getByRole("button", { name: "Quero doar" }))).toBe("Fraldas");
+    const links = await screen.findAllByRole("link", { name: CONTACT_LABEL });
+    expect(links.map(needTitle)).toEqual(["Cobertores", "Fraldas"]);
   });
 
   it("does not load the interests of a manager", async () => {
@@ -75,6 +87,7 @@ describe("InstitutionPage interest", () => {
 
     expect(await screen.findByRole("heading", { name: OPEN_NEED.title })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Quero doar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: CONTACT_LABEL })).toBeNull();
     expect(requestsMade(fetchMock)).not.toContain(MINE);
   });
 });

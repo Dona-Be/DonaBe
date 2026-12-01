@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router";
+import { getInstitutionContact } from "../api/contacts";
 import {
   listMyIntents,
   registerIntent,
@@ -16,6 +17,7 @@ import { causeLabels } from "../causes";
 import { PRIMARY_CLASS, PrimaryButton, SecondaryButton } from "../components/Button";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { Section } from "../components/Section";
+import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
 import { friendlyMessage } from "../errors";
@@ -111,7 +113,10 @@ function InterestForm({
   );
 }
 
-function NeedsSection({ needs }: Readonly<{ needs: OpenNeed[] }>) {
+function NeedsSection({
+  institutionId,
+  needs,
+}: Readonly<{ institutionId: number; needs: OpenNeed[] }>) {
   const { role } = useAuth();
   const [activeNeed, setActiveNeed] = useState<number | null>(null);
   const [registeredNeeds, setRegisteredNeeds] = useState<Set<number>>(new Set());
@@ -134,11 +139,8 @@ function NeedsSection({ needs }: Readonly<{ needs: OpenNeed[] }>) {
                 <h3 className="font-bold">{need.title}</h3>
                 {need.quantity && <p className="text-slate-600">Quantidade: {need.quantity}</p>}
                 <p className="whitespace-pre-line">{need.description}</p>
-                {role === "donor" && hasInterest(need.id) ? (
-                  <p className="mt-3 font-semibold text-sky-800">Interesse registrado</p>
-                ) : (
-                  role === "donor" &&
-                  (activeNeed === need.id ? (
+                {role === "donor" &&
+                  (activeNeed === need.id && !hasInterest(need.id) ? (
                     <InterestForm
                       need={need}
                       onRegistered={(intent) => {
@@ -148,15 +150,27 @@ function NeedsSection({ needs }: Readonly<{ needs: OpenNeed[] }>) {
                       onCancel={() => setActiveNeed(null)}
                     />
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setActiveNeed(need.id)}
-                      className={`${PRIMARY_CLASS} mt-4`}
-                    >
-                      Quero doar
-                    </button>
-                  ))
-                )}
+                    <div className="mt-4 flex flex-wrap items-start gap-3">
+                      {hasInterest(need.id) ? (
+                        <p className="font-semibold text-sky-800 sm:leading-14">
+                          Interesse registrado
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveNeed(need.id)}
+                          className={PRIMARY_CLASS}
+                        >
+                          Quero doar
+                        </button>
+                      )}
+                      <WhatsAppContactButton
+                        label="Falar com a instituição"
+                        noPhoneHint="A instituição não cadastrou telefone."
+                        load={() => getInstitutionContact(institutionId, need.id)}
+                      />
+                    </div>
+                  ))}
               </li>
             ))}
           </ul>
@@ -221,7 +235,7 @@ function InstitutionDetails({ institution }: Readonly<InstitutionProps>) {
       </div>
       <div className="divide-y divide-slate-200 border-t border-slate-200">
         <AboutSection institution={institution} />
-        <NeedsSection needs={institution.open_needs} />
+        <NeedsSection institutionId={institution.id} needs={institution.open_needs} />
         <ContactsSection institution={institution} />
       </div>
     </section>

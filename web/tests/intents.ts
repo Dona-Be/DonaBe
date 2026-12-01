@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import type { DonationIntent } from "../src/api/intents";
+import { requestsMade, type mockFetch } from "./helpers";
 
 export const INTENT: DonationIntent = {
   id: 10,
@@ -26,10 +27,22 @@ export const OPEN_NEED = {
   quantity: "20",
 };
 
+export const CONTACT = {
+  recipient_name: "Instituição",
+  phone: "551120000000",
+  message: "Olá! Quero falar sobre Cobertores.",
+};
+
+export const NO_PHONE = { body: { ...CONTACT, phone: null } };
+
 export const CONFLICT = {
   status: 409,
   body: { detail: "Não é possível fazer essa mudança de status na intenção de doação." },
 };
+
+export function contactsLoaded(fetchMock: ReturnType<typeof mockFetch>): string[] {
+  return requestsMade(fetchMock).filter((key) => /^GET .*\/contact(\?|$)/.test(key));
+}
 
 export function buttonsIn(card: string): string[] {
   const buttons = within(screen.getByRole("listitem", { name: card })).queryAllByRole("button");
