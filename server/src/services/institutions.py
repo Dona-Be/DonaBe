@@ -11,6 +11,7 @@ from src.domain.exceptions import (
     InstitutionNotFoundError,
     NotInstitutionManagerError,
 )
+from src.domain.phone import validate_cellphone_or_landline
 from src.models.institution import Institution
 from src.models.user import Manager, User
 from src.repositories.institutions import InstitutionRepository
@@ -29,6 +30,14 @@ def official_data(company: Company) -> dict[str, Any]:
         "cnpj_data": company.raw_data,
         **company.address.model_dump(exclude={"coordinates"}),
     }
+
+
+# Same rules as the model, so a refused request never reaches the CNPJ lookup
+def validate_details(details: dict[str, Any]) -> None:
+    if details.get("phone"):
+        validate_cellphone_or_landline(details["phone"])
+    if details.get("postal_code") is not None:
+        normalize_cep(details["postal_code"])
 
 
 class InstitutionService:
@@ -78,6 +87,7 @@ class InstitutionService:
 
     def _build(self, manager: Manager, cnpj: str, details: dict[str, Any]) -> Institution:
         tax_id = normalize_cnpj(cnpj)
+        validate_details(details)
         if self._repository.find_by_cnpj(tax_id) is not None:
             raise InstitutionAlreadyExistsError(tax_id)
         classified = self._cnpj.classify(tax_id)

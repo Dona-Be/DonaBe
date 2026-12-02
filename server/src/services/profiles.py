@@ -3,6 +3,7 @@ from typing import Any
 from src.domain.cep import normalize_cep
 from src.domain.enums import Cause, Role
 from src.domain.exceptions import FieldNotInProfileError
+from src.domain.phone import validate_cellphone_or_landline
 from src.domain.user_profile import UserProfile
 from src.models.user import User
 from src.repositories.users import UserRepository
@@ -25,6 +26,10 @@ class ProfileService:
         preferred_causes: list[Cause],
         phone: str | None,
     ) -> User:
+        # Cheap checks first, so a refused signup never spends a CEP lookup
+        self._users.ensure_new_email(profile.email)
+        if phone:
+            validate_cellphone_or_landline(phone)
         return self._users.sign_up(
             profile,
             Role.DONOR,

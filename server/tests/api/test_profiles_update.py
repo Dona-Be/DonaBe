@@ -62,6 +62,13 @@ def test_a_new_cep_without_coordinates_keeps_the_old_one(
     assert donor_client.get(ME).json() == DONOR_PROFILE
 
 
+def test_repeated_causes_are_changed_once(donor_client: TestClient) -> None:
+    response = donor_client.patch(ME, json={"preferred_causes": ["health", "animals", "health"]})
+
+    assert response.status_code == 200
+    assert response.json() == {**DONOR_PROFILE, "preferred_causes": ["health", "animals"]}
+
+
 @pytest.mark.parametrize(
     "changes",
     [

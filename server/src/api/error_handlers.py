@@ -1,9 +1,10 @@
 import logging
 
 from fastapi import FastAPI, Request, status
-from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.api.frontend_paths import LOGIN_FAILED_PATH
 from src.auth.google import GoogleLoginError
@@ -34,9 +35,7 @@ from src.domain.exceptions import (
     NeedNotOpenForIntentError,
     NotificationNotFoundError,
     NotInstitutionManagerError,
-    NotIntentDonorError,
     NotIntentManagerError,
-    NotIntentParticipantError,
     NotNeedManagerError,
     UnsupportedLegalNatureError,
     UserAlreadyExistsError,
@@ -46,12 +45,14 @@ logger = logging.getLogger(__name__)
 
 RETRY_AFTER_SECONDS = "60"
 INVALID_VALUES_MESSAGE = "Os dados enviados contêm valores inválidos."
+TRANSLATED_DETAILS: dict[str, str] = {
+    "Not Found": "Recurso não encontrado.",
+    "Method Not Allowed": "Método não permitido.",
+}
 
 HTTP_STATUS_BY_ERROR: dict[type[Exception], int] = {
     DomainError: status.HTTP_400_BAD_REQUEST,
-    NotIntentDonorError: status.HTTP_403_FORBIDDEN,
     NotIntentManagerError: status.HTTP_403_FORBIDDEN,
-    NotIntentParticipantError: status.HTTP_403_FORBIDDEN,
     NotInstitutionManagerError: status.HTTP_403_FORBIDDEN,
     NotNeedManagerError: status.HTTP_403_FORBIDDEN,
     UserAlreadyExistsError: status.HTTP_409_CONFLICT,
@@ -124,8 +125,16 @@ async def respond_to_invalid_request(
         )
 
 
+async def translate_default_detail(request: Request, error: StarletteHTTPException) -> Response:
+    detail = TRANSLATED_DETAILS.get(error.detail) if isinstance(error.detail, str) else None
+    if detail is not None:
+        error = StarletteHTTPException(error.status_code, detail, error.headers)
+    return await http_exception_handler(request, error)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     for error_type in HTTP_STATUS_BY_ERROR:
         app.add_exception_handler(error_type, respond_with_error)
     app.add_exception_handler(GoogleLoginError, redirect_to_login_with_error)
     app.add_exception_handler(RequestValidationError, respond_to_invalid_request)
+    app.add_exception_handler(StarletteHTTPException, translate_default_detail)

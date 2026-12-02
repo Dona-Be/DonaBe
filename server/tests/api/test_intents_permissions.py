@@ -62,8 +62,8 @@ def test_a_manager_cannot_act_on_another_institution_interest(
 
     response = manager_client.post(f"/api/intents/{intent.id}/{action}", json=FUTURE)
 
-    assert response.status_code == 403
-    assert response.json() == {"detail": INTENT_MANAGERS_ONLY}
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Intenção de doação não encontrada."}
     db_session.refresh(intent)
     assert intent.status is initial_status
 
@@ -86,8 +86,8 @@ def test_a_donor_cannot_act_on_another_donor_interest(
 
     response = donor_client.post(f"/api/intents/{intent.id}/{action}")
 
-    assert response.status_code == 403
-    assert response.json() == {"detail": "Apenas o doador desta intenção pode alterá-la."}
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Intenção de doação não encontrada."}
     db_session.refresh(intent)
     assert intent.status is initial_status
 

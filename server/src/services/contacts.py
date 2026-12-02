@@ -5,7 +5,6 @@ from src.domain.exceptions import (
     InstitutionNotFoundError,
     IntentNotFoundError,
     NeedNotFoundError,
-    NotIntentParticipantError,
 )
 from src.models.institution import Institution
 from src.models.user import Donor, User
@@ -88,4 +87,4 @@ class ContactService:
             )
             phone = None if intent.status is DonationIntentStatus.CANCELLED else donor.phone
             return Contact(donor.name, with_country_code(phone), message)
-        raise NotIntentParticipantError()
+        raise IntentNotFoundError()

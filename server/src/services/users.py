@@ -20,9 +20,12 @@ class UserService:
             return None
         return user
 
+    def ensure_new_email(self, email: str) -> None:
+        if self._repository.find_by_email(email) is not None:
+            raise UserAlreadyExistsError(email)
+
     def sign_up(self, profile: UserProfile, role: Role, **details: object) -> User:
-        if self._repository.find_by_email(profile.email) is not None:
-            raise UserAlreadyExistsError(profile.email)
+        self.ensure_new_email(profile.email)
         user = USER_CLASS_BY_ROLE[role].from_profile(profile, **details)
         self._repository.save(user)
         return user

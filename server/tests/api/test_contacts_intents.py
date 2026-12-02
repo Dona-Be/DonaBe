@@ -9,7 +9,6 @@ from tests.api.helpers import INSTITUTION_NAME, INSTITUTION_PHONE
 from tests.models.helpers import owned_need, register_intent, save_donor, save_need
 
 DONOR_PHONE = "11987654321"
-NOT_A_PARTICIPANT = "Apenas o doador e o gestor desta intenção podem ver o contato."
 
 
 def intent_contact(intent: DonationIntent) -> str:
@@ -126,8 +125,8 @@ def test_another_donor_cannot_get_the_contact_of_an_interest(
 
     response = donor_client.get(intent_contact(intent))
 
-    assert response.status_code == 403
-    assert response.json() == {"detail": NOT_A_PARTICIPANT}
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Intenção de doação não encontrada."}
 
 
 def test_another_manager_cannot_get_the_contact_of_an_interest(
@@ -138,8 +137,8 @@ def test_another_manager_cannot_get_the_contact_of_an_interest(
 
     response = manager_client.get(intent_contact(intent))
 
-    assert response.status_code == 403
-    assert response.json() == {"detail": NOT_A_PARTICIPANT}
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Intenção de doação não encontrada."}
 
 
 def test_a_missing_interest_has_no_contact(donor_client: TestClient) -> None:

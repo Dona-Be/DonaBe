@@ -124,19 +124,9 @@ class ActiveIntentAlreadyExistsError(DomainError):
         super().__init__("Já existe um interesse ativo seu nesta necessidade.")
 
 
-class NotIntentDonorError(DomainError):
-    def __init__(self) -> None:
-        super().__init__("Apenas o doador desta intenção pode alterá-la.")
-
-
 class NotIntentManagerError(DomainError):
     def __init__(self) -> None:
         super().__init__("Apenas o gestor da instituição pode acessar as intenções de doação dela.")
-
-
-class NotIntentParticipantError(DomainError):
-    def __init__(self) -> None:
-        super().__init__("Apenas o doador e o gestor desta intenção podem ver o contato.")
 
 
 class DonorWithoutLocationError(DomainError):

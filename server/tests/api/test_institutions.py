@@ -99,19 +99,25 @@ def test_a_cep_without_coordinates_asks_for_a_nearby_cep(
 
 
 @pytest.mark.parametrize(
-    ("field", "value", "detail"),
+    ("details", "detail"),
     [
-        ("phone", "(11) 9999-000", "O telefone informado é inválido."),
-        ("postal_code", "0131020", "O CEP informado é inválido."),
+        ({"phone": "(11) 9999-000"}, "O telefone informado é inválido."),
+        ({"postal_code": "0131020"}, "O CEP informado é inválido."),
     ],
 )
 def test_an_invalid_phone_or_cep_registers_nothing(
-    manager_client: TestClient, field: str, value: str, detail: str
+    manager_client: TestClient,
+    companies: FakeCompanyLookup,
+    addresses: FakeAddressLookup,
+    details: dict[str, str],
+    detail: str,
 ) -> None:
-    response = register(manager_client, **{field: value})
+    response = register(manager_client, **details)
 
     assert response.status_code == 422
     assert response.json() == {"detail": detail}
+    assert companies.calls == []
+    assert addresses.calls == []
     assert manager_client.get(MY_INSTITUTIONS).json() == []
 
 
