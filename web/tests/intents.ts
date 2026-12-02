@@ -40,6 +40,11 @@ export const CONFLICT = {
   body: { detail: "Não é possível fazer essa mudança de status na intenção de doação." },
 };
 
+export function cancelled(intent: DonationIntent, by: string): DonationIntent {
+  const cancelledAt = new Date(2026, 10, 27, 12).toISOString();
+  return { ...intent, status: "cancelled", cancelled_at: cancelledAt, cancelled_by: by };
+}
+
 export function contactsLoaded(fetchMock: ReturnType<typeof mockFetch>): string[] {
   return requestsMade(fetchMock).filter((key) => /^GET .*\/contact(\?|$)/.test(key));
 }

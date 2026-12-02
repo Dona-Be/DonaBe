@@ -7,6 +7,7 @@ export function useIntents(load: () => Promise<DonationIntent[]>) {
   const [intents, setIntents] = useState<DonationIntent[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloads, setReloads] = useState(0);
   // A new visit, such as a notification link, reloads the latest statuses.
   const { key } = useLocation();
 
@@ -27,11 +28,15 @@ export function useIntents(load: () => Promise<DonationIntent[]>) {
     return () => {
       active = false;
     };
-  }, [load, key]);
+  }, [load, key, reloads]);
 
   function replace(updated: DonationIntent) {
     setIntents((current) => current.map((intent) => (intent.id === updated.id ? updated : intent)));
   }
 
-  return { intents, loading, loadError, replace };
+  function reload() {
+    setReloads((count) => count + 1);
+  }
+
+  return { intents, loading, loadError, replace, reload };
 }

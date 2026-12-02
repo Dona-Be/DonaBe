@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DONOR, MANAGER, openProfile } from "./helpers";
+import { DONOR, MANAGER, field, openProfile, requestsMade } from "./helpers";
 
 describe("MyProfile", () => {
   it("shows the role, the e-mail and the photo, with no field to edit them", async () => {
@@ -17,5 +17,20 @@ describe("MyProfile", () => {
 
     expect(screen.getByText("Gestor de instituição")).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
+  });
+
+  it("keeps a blank or too long name in the browser", async () => {
+    const { user, fetchMock } = await openProfile(DONOR);
+
+    await user.clear(field("Nome completo"));
+    await user.type(field("Nome completo"), "   ");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(requestsMade(fetchMock)).not.toContain("PATCH /api/profiles/me");
+
+    await user.clear(field("Nome completo"));
+    await user.paste("a".repeat(101));
+
+    expect(field("Nome completo").value).toBe("a".repeat(100));
   });
 });

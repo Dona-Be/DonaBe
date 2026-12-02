@@ -120,7 +120,7 @@ function NeedsSection({
   const { role } = useAuth();
   const [activeNeed, setActiveNeed] = useState<number | null>(null);
   const [registeredNeeds, setRegisteredNeeds] = useState<Set<number>>(new Set());
-  const { intents } = useIntents(role === "donor" ? listMyIntents : noIntents);
+  const { intents, loadError } = useIntents(role === "donor" ? listMyIntents : noIntents);
   const hasInterest = (needId: number) =>
     registeredNeeds.has(needId) ||
     intents.some(
@@ -130,6 +130,7 @@ function NeedsSection({
   return (
     <Section title="Necessidades abertas">
       <div className="sm:col-span-2">
+        {loadError && <ErrorMessage message={loadError} />}
         {needs.length === 0 ? (
           <p className="text-slate-600">Nenhuma necessidade aberta no momento.</p>
         ) : (
@@ -156,13 +157,15 @@ function NeedsSection({
                           Interesse registrado
                         </p>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => setActiveNeed(need.id)}
-                          className={PRIMARY_CLASS}
-                        >
-                          Quero doar
-                        </button>
+                        !loadError && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveNeed(need.id)}
+                            className={PRIMARY_CLASS}
+                          >
+                            Quero doar
+                          </button>
+                        )
                       )}
                       <WhatsAppContactButton
                         label="Falar com a instituição"

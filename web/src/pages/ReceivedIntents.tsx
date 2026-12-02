@@ -13,11 +13,15 @@ import { CancelIntentDialog } from "../components/CancelIntentDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { TextField } from "../components/TextField";
 import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
+import { isConflict } from "../errors";
 import { formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
+import { useStatusFocus } from "../hooks/useStatusFocus";
 import { FILTER_CLASS } from "./InstitutionNeeds";
 import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
+
+const TITLE_ID = "received-intents-title";
 
 const statuses: DonationIntentStatus[] = [
   "registered",
@@ -89,16 +93,32 @@ function DonorContact({ intent }: Readonly<{ intent: DonationIntent }>) {
 
 interface IntentCardProps {
   intent: DonationIntent;
+  statusId: string;
   action: ReturnType<typeof useAction>;
   onUpdate: (intent: DonationIntent) => void;
   onCancel: (intent: DonationIntent) => void;
+  onConflict: () => void;
 }
 
-function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardProps>) {
+function IntentCard({
+  intent,
+  statusId,
+  action,
+  onUpdate,
+  onCancel,
+  onConflict,
+}: Readonly<IntentCardProps>) {
   const [scheduling, setScheduling] = useState(false);
 
   function change(request: (id: number) => Promise<DonationIntent>) {
-    action.run(async () => onUpdate(await request(intent.id)));
+    action.run(async () => {
+      try {
+        onUpdate(await request(intent.id));
+      } catch (error) {
+        if (isConflict(error)) onConflict();
+        throw error;
+      }
+    });
   }
 
   return (
@@ -109,7 +129,9 @@ function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardP
       <div>
         <h2 className="text-xl font-bold">{intent.need_title}</h2>
         <p className="text-slate-600">{institutionName(intent)}</p>
-        <p>Status: {intentStatusLabels[intent.status]}</p>
+        <p id={statusId} tabIndex={-1}>
+          Status: {intentStatusLabels[intent.status]}
+        </p>
         {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
         {intent.scheduled_for && (
           <p className="text-slate-600">
@@ -156,10 +178,11 @@ function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardP
 }
 
 export function ReceivedIntents() {
-  const { intents, loading, loadError, replace } = useIntents(listReceivedIntents);
+  const { intents, loading, loadError, replace, reload } = useIntents(listReceivedIntents);
   const [filter, setFilter] = useState<DonationIntentStatus | "all">("all");
   const [cancelling, setCancelling] = useState<DonationIntent | null>(null);
   const action = useAction();
+  const { statusId, focusStatus } = useStatusFocus(TITLE_ID);
 
   function done(updated: DonationIntent) {
     action.setErrorMessage(null);
@@ -173,7 +196,9 @@ export function ReceivedIntents() {
 
   return (
     <section className="space-y-5 rounded border border-slate-200 bg-white p-6 sm:p-8">
-      <h1 className="text-3xl font-extrabold">Interesses recebidos</h1>
+      <h1 id={TITLE_ID} tabIndex={-1} className="text-3xl font-extrabold">
+        Interesses recebidos
+      </h1>
       <fieldset aria-label="Filtrar por status" className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -207,9 +232,11 @@ export function ReceivedIntents() {
             <IntentCard
               key={intent.id}
               intent={intent}
+              statusId={statusId(intent.id)}
               action={action}
               onUpdate={done}
               onCancel={setCancelling}
+              onConflict={reload}
             />
           ))}
         </ul>
@@ -223,6 +250,7 @@ export function ReceivedIntents() {
           onDone={(updated) => {
             done(updated);
             setCancelling(null);
+            focusStatus(updated.id);
           }}
           onClose={() => setCancelling(null)}
         />

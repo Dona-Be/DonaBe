@@ -263,6 +263,7 @@ function DetailsStep({
             label="Site"
             optional
             type="url"
+            maxLength={200}
             pattern={LINK_PATTERN}
             title={LINK_TITLE}
             placeholder="https://"
@@ -273,6 +274,7 @@ function DetailsStep({
             label="Instagram"
             optional
             type="url"
+            maxLength={200}
             pattern={LINK_PATTERN}
             title={LINK_TITLE}
             placeholder="https://instagram.com/"
@@ -283,6 +285,7 @@ function DetailsStep({
             label="Facebook"
             optional
             type="url"
+            maxLength={200}
             pattern={LINK_PATTERN}
             title={LINK_TITLE}
             placeholder="https://facebook.com/"
@@ -294,29 +297,34 @@ function DetailsStep({
           <div className="sm:col-span-2">
             <TextField
               label="Rua"
+              maxLength={200}
               value={values.street}
               onChange={(event) => onValueChange("street", event.target.value)}
             />
           </div>
           <TextField
             label="Número"
+            maxLength={200}
             value={values.number}
             onChange={(event) => onValueChange("number", event.target.value)}
           />
           <TextField
             label="Complemento"
             optional
+            maxLength={200}
             value={values.complement}
             onChange={(event) => onValueChange("complement", event.target.value)}
           />
           <TextField
             label="Bairro"
+            maxLength={200}
             value={values.neighborhood}
             onChange={(event) => onValueChange("neighborhood", event.target.value)}
           />
           <div className="grid grid-cols-[1fr_5rem] gap-3">
             <TextField
               label="Cidade"
+              maxLength={200}
               value={values.city}
               onChange={(event) => onValueChange("city", event.target.value)}
             />

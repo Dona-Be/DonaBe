@@ -50,6 +50,9 @@ export function ProfileForm({ user }: Readonly<{ user: Profile }>) {
       <Section title="Dados pessoais">
         <TextField
           label="Nome completo"
+          pattern=".*\S.*"
+          title="Informe o nome completo"
+          maxLength={100}
           autoComplete="name"
           value={name}
           onChange={(event) => setName(event.target.value)}

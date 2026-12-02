@@ -29,6 +29,7 @@ describe("InstitutionPage interest", () => {
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: PAGE_WITH_NEED,
       ...CONTACT_RESPONSE,
+      [MINE]: { body: [] },
       [REGISTER]: { body: INTENT },
     });
     const user = renderApp("/instituicoes/1");
@@ -48,6 +49,7 @@ describe("InstitutionPage interest", () => {
       ...DONOR_SESSION,
       [INSTITUTION_PAGE]: PAGE_WITH_NEED,
       ...CONTACT_RESPONSE,
+      [MINE]: { body: [] },
       [REGISTER]: { status: 409, body: { detail } },
     });
     const user = renderApp("/instituicoes/1");
@@ -89,5 +91,22 @@ describe("InstitutionPage interest", () => {
     expect(screen.queryByRole("button", { name: "Quero doar" })).toBeNull();
     expect(screen.queryByRole("button", { name: CONTACT_LABEL })).toBeNull();
     expect(requestsMade(fetchMock)).not.toContain(MINE);
+  });
+
+  it("shows the load error instead of offering an interest", async () => {
+    mockFetch({
+      ...DONOR_SESSION,
+      [INSTITUTION_PAGE]: PAGE_WITH_NEED,
+      ...CONTACT_RESPONSE,
+      [MINE]: { status: 500 },
+    });
+
+    renderApp("/instituicoes/1");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "O servidor não conseguiu concluir a operação. Tente novamente.",
+    );
+    expect(screen.queryByRole("button", { name: "Quero doar" })).toBeNull();
+    expect(await screen.findByRole("link", { name: CONTACT_LABEL })).toBeTruthy();
   });
 });
