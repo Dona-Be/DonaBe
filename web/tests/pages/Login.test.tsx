@@ -23,6 +23,7 @@ const rows: Row[] = [
       expect(link.getAttribute("href")).toBe("/api/auth/login/google");
       expect(screen.getByText("Ou com e-mail")).toBeTruthy();
       expect(screen.queryByText(/Passo/)).toBeNull();
+      expect(document.querySelector('img[src="/logo.svg"]')).not.toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
     },
   },

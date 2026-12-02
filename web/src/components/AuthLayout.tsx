@@ -29,13 +29,15 @@ function StepIndicator({ step }: Readonly<{ step: number }>) {
 interface AuthLayoutProps {
   title: string;
   step?: number;
+  withMark?: boolean;
   children: ReactNode;
 }
 
-export function AuthLayout({ title, step, children }: Readonly<AuthLayoutProps>) {
+export function AuthLayout({ title, step, withMark, children }: Readonly<AuthLayoutProps>) {
   return (
     <main className="min-h-screen bg-white px-6 py-12 text-slate-900 sm:py-16">
       <div className="mx-auto max-w-lg">
+        {withMark && <img src="/logo.svg" alt="" className="mx-auto mb-3 size-20" />}
         <p className="text-center text-3xl">
           <Logo />
         </p>
