@@ -1,15 +1,12 @@
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, expect } from "vitest";
+import { currentApi, fakeApi } from "./support/fakeApi";
 
 beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => {
-      throw new Error("Tests must not reach the network. Use mockFetch.");
-    }),
-  );
+  fakeApi({});
 });
 
 afterEach(() => {
   cleanup();
+  expect(currentApi().unanswered).toEqual([]);
 });
