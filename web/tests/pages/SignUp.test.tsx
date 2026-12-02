@@ -23,6 +23,7 @@ it("a visitor creates an account and reaches the role step", async () => {
 
   expect(await screen.findByRole("heading", { name: "Conta" })).toBeTruthy();
   expect(screen.getByText("Passo 1 de 3")).toBeTruthy();
+  expect(document.querySelector('img[src="/logo.svg"]')).toBeNull();
   const google = screen.getByRole("link", { name: "Criar conta com o Google" });
   expect(google.getAttribute("href")).toBe("/api/auth/login/google");
   expect(screen.getByText("Ou com e-mail")).toBeTruthy();

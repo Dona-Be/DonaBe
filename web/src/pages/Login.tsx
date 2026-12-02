@@ -31,7 +31,7 @@ export function Login() {
   }
 
   return (
-    <AuthLayout title="Entrar">
+    <AuthLayout title="Entrar" withMark>
       <div className="space-y-4">
         <GoogleLink>Entrar com o Google</GoogleLink>
         {googleError && <ErrorMessage message={googleError} />}
