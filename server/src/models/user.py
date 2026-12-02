@@ -35,11 +35,11 @@ class User(Base):
     phone: Mapped[str | None] = mapped_column(
         String(11), CheckConstraint("phone ~ '^[0-9]{10,11}$'", name="phone_has_10_or_11_digits")
     )
+    hashed_password: Mapped[str | None]
 
     @validates("phone")
     def _keep_only_phone_digits(self, _key: str, phone: str | None) -> str | None:
-        # An empty phone means none: a PATCH uses it to remove the saved one.
-        if not phone:
+        if phone is None:
             return None
         return validate_cellphone_or_landline(phone)
 
@@ -49,6 +49,7 @@ class User(Base):
             email=profile.email,
             name=profile.name,
             picture_url=profile.picture_url,
+            hashed_password=profile.hashed_password,
             session_version=FIRST_SESSION_VERSION,
             **details,
         )
@@ -56,6 +57,10 @@ class User(Base):
     def end_sessions(self) -> None:
         # Tokens carry the version they were issued with, so bumping it logs out every device.
         self.session_version += 1
+
+    def forget_password(self) -> None:
+        self.hashed_password = None
+        self.end_sessions()
 
 
 class Donor(User):

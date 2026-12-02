@@ -24,10 +24,10 @@ OPTIONAL_TEXTS = (
     "trade_name",
     "description",
     "complement",
-    "contact_email",
     "website",
     "instagram",
     "facebook",
+    "twitter",
 )
 
 
@@ -63,6 +63,7 @@ class Institution(Base):
     website: Mapped[str | None]
     instagram: Mapped[str | None]
     facebook: Mapped[str | None]
+    twitter: Mapped[str | None]
     verdict: Mapped[Verdict] = mapped_column(enum_type(Verdict))
     reasons: Mapped[list[str]] = mapped_column(ARRAY(String))
     cnpj_data: Mapped[dict[str, Any]] = mapped_column(JSONB, deferred=True)
@@ -85,7 +86,7 @@ class Institution(Base):
 
     @validates("phone")
     def _keep_only_phone_digits(self, _key: str, phone: str | None) -> str | None:
-        if not phone:
+        if phone is None:
             return None
         return validate_cellphone_or_landline(phone)
 

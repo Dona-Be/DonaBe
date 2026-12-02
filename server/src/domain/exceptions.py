@@ -132,3 +132,13 @@ class NotIntentManagerError(DomainError):
 class DonorWithoutLocationError(DomainError):
     def __init__(self) -> None:
         super().__init__("Informe seu CEP no perfil para buscar instituições perto de você.")
+
+
+class InvalidCredentialsError(DomainError):
+    def __init__(self) -> None:
+        super().__init__("E-mail ou senha incorretos.")
+
+
+class GoogleLoginRejectedError(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Este e-mail já tem senha. Entre com e-mail e senha.")

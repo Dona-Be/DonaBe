@@ -8,7 +8,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from src.core.config import settings
-from src.domain.user_profile import UserProfile
+from src.domain.user_profile import GoogleProfile
 
 GOOGLE_METADATA_URL = "https://accounts.google.com/.well-known/openid-configuration"
 GOOGLE_SCOPES = "openid email profile"
@@ -29,13 +29,17 @@ def register_google_app(client_id: str, client_secret: str) -> StarletteOAuth2Ap
     )
 
 
-def extract_profile(userinfo: dict[str, Any]) -> UserProfile:
+def extract_profile(userinfo: dict[str, Any]) -> GoogleProfile:
     email = userinfo.get("email")
     if not email or not userinfo.get("email_verified"):
         raise GoogleLoginError("Google did not return a verified e-mail.")
     email = email.lower()
-    return UserProfile(
-        email=email, name=userinfo.get("name") or email, picture_url=userinfo.get("picture")
+    hosted_domain = userinfo.get("hd")
+    return GoogleProfile(
+        email=email,
+        name=userinfo.get("name") or email,
+        picture_url=userinfo.get("picture"),
+        hosted_domain=hosted_domain if isinstance(hosted_domain, str) else None,
     )
 
 
@@ -49,7 +53,7 @@ class GoogleClient:
         except GOOGLE_ERRORS as error:
             raise GoogleLoginError("Could not start the Google login.") from error
 
-    async def fetch_profile(self, request: Request) -> UserProfile:
+    async def fetch_profile(self, request: Request) -> GoogleProfile:
         try:
             token = await self._google_app.authorize_access_token(request)
         except GOOGLE_ERRORS as error:

@@ -10,12 +10,12 @@ from src.schemas.text import StrictText
 MAX_TEXT_LENGTH = 200
 MAX_DESCRIPTION_LENGTH = 2000
 STATE_FORMAT = r"^[A-Z]{2}$"
-EMAIL_OR_EMPTY = r"^([^@\s]+@[^@\s]+\.[^@\s]+)?$"
+EMAIL_FORMAT = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 LINK_OR_EMPTY = r"^(https?://\S+)?$"
 
 Text = Annotated[str, Field(max_length=MAX_TEXT_LENGTH)]
 NonBlankText = Annotated[str, Field(pattern=r"\S", max_length=MAX_TEXT_LENGTH)]
-Email = Annotated[str, Field(pattern=EMAIL_OR_EMPTY, max_length=MAX_TEXT_LENGTH)]
+Email = Annotated[str, Field(pattern=EMAIL_FORMAT, max_length=MAX_TEXT_LENGTH)]
 Link = Annotated[str, Field(pattern=LINK_OR_EMPTY, max_length=MAX_TEXT_LENGTH)]
 
 
@@ -30,6 +30,7 @@ class InstitutionChanges(StrictText):
     website: Link | None = None
     instagram: Link | None = None
     facebook: Link | None = None
+    twitter: Link | None = None
     street: NonBlankText | None = None
     number: NonBlankText | None = None
     complement: Text | None = None
@@ -46,6 +47,8 @@ class InstitutionChanges(StrictText):
 
 class NewInstitution(InstitutionChanges):
     cnpj: str
+    phone: str
+    contact_email: Email
 
 
 class InstitutionPreview(BaseModel):
@@ -75,6 +78,7 @@ class PublicInstitution(InstitutionPreview):
     website: str | None
     instagram: str | None
     facebook: str | None
+    twitter: str | None
 
 
 class OpenNeed(BaseModel):
