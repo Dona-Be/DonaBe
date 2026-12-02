@@ -62,6 +62,8 @@ def read_access_token(token: str) -> TokenSession | None:
 
 def issue_pending_signup_token(profile: UserProfile) -> str:
     claims = {"sub": profile.email, "name": profile.name, "picture_url": profile.picture_url}
+    if profile.hashed_password is not None:
+        claims["hashed_password"] = profile.hashed_password
     return issue_token(PENDING_SIGNUP_PURPOSE, claims, PENDING_SIGNUP_LIFETIME)
 
 
@@ -70,5 +72,8 @@ def read_pending_signup_token(token: str) -> UserProfile | None:
     if claims is None:
         return None
     return UserProfile(
-        email=claims["sub"], name=claims["name"], picture_url=claims.get("picture_url")
+        email=claims["sub"],
+        name=claims["name"],
+        picture_url=claims.get("picture_url"),
+        hashed_password=claims.get("hashed_password"),
     )

@@ -29,11 +29,6 @@ class Coordinates(StrictNumbers):
     longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
 
 
-class Route(StrictNumbers):
-    distance_meters: float = Field(ge=0, allow_inf_nan=False)
-    duration_seconds: float = Field(ge=0, allow_inf_nan=False)
-
-
 class Address(BaseModel):
     postal_code: str | None = Field(default=None, pattern=CEP_DIGITS.pattern)
     state: str = Field(pattern=STATE_FORMAT)

@@ -7,8 +7,8 @@ export const institutionTypeLabels: Record<InstitutionType, string> = {
 };
 
 export const institutionVerdictLabels: Record<InstitutionVerdict, string> = {
-  likely_charity: "Provável instituição beneficente",
+  likely_charity: "Instituição beneficente",
   nonprofit: "Organização sem fins lucrativos",
   inactive: "Cadastro inativo",
-  unlikely: "Pouco provável que seja beneficente",
+  unlikely: "Não identificada como beneficente",
 };

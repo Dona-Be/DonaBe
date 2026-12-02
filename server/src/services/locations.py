@@ -1,17 +1,15 @@
 from geoalchemy2 import WKTElement
 
 from src.connectors.addresses import AddressLookup
-from src.connectors.routing import RoutePlanner
-from src.connectors.schemas import Address, Coordinates, Route
+from src.connectors.schemas import Address
 from src.domain.cep import normalize_cep
 from src.domain.exceptions import CepWithoutCoordinatesError
-from src.models.institution import METERS_PER_KM, WGS84_SRID
+from src.models.institution import WGS84_SRID
 
 
 class LocationService:
-    def __init__(self, addresses: AddressLookup, routes: RoutePlanner) -> None:
+    def __init__(self, addresses: AddressLookup) -> None:
         self._addresses = addresses
-        self._routes = routes
 
     def locate(self, cep: str) -> Address:
         digits = normalize_cep(cep)
@@ -23,11 +21,3 @@ class LocationService:
     def point_of(self, cep: str) -> WKTElement:
         coordinates = self.locate(cep).coordinates
         return WKTElement(f"POINT({coordinates.longitude} {coordinates.latitude})", srid=WGS84_SRID)
-
-    def route_between(self, origin: Coordinates, destination: Coordinates) -> Route:
-        return self._routes.get_route(origin, destination)
-
-    def distance_km(self, origin_cep: str, destination_cep: str) -> float:
-        origin = self.locate(origin_cep).coordinates
-        destination = self.locate(destination_cep).coordinates
-        return self.route_between(origin, destination).distance_meters / METERS_PER_KM

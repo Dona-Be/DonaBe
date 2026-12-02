@@ -29,6 +29,7 @@ export interface Institution extends InstitutionPreview {
   website: string | null;
   instagram: string | null;
   facebook: string | null;
+  twitter: string | null;
 }
 
 export interface OpenNeed {
@@ -51,6 +52,7 @@ export interface InstitutionChanges {
   website: string;
   instagram: string;
   facebook: string;
+  twitter: string;
   street: string;
   number: string;
   complement: string;

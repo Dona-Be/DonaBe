@@ -36,13 +36,13 @@ class BrasilApiAddressLookup(AddressLookup):
             raise ExternalServiceError(f"{SERVICE_NAME} sent an unexpected body") from error
 
 
-def raise_for_status(status_code: int, cep: str) -> None:
+def raise_for_status(status_code: int, cep: str, service: str = SERVICE_NAME) -> None:
     if status_code == HTTPStatus.BAD_REQUEST:
         raise InvalidCepError()
     if status_code == HTTPStatus.NOT_FOUND:
         raise CepNotFoundError(cep)
     if status_code != HTTPStatus.OK:
-        raise ExternalServiceError(f"{SERVICE_NAME} answered HTTP {status_code}")
+        raise ExternalServiceError(f"{service} answered HTTP {status_code}")
 
 
 def address_from(data: dict[str, Any]) -> Address:
@@ -63,8 +63,10 @@ def coordinates_from(data: dict[str, Any]) -> Coordinates | None:
     raw = location.get("coordinates")
     if not raw:
         return None
-    latitude = raw.get("latitude")
-    longitude = raw.get("longitude")
+    return coordinates_or_none(raw.get("latitude"), raw.get("longitude"))
+
+
+def coordinates_or_none(latitude: object, longitude: object) -> Coordinates | None:
     if latitude in (None, "") or longitude in (None, ""):
         return None
     return Coordinates(latitude=latitude, longitude=longitude)

@@ -8,16 +8,21 @@ import {
   type DonationIntent,
   type DonationIntentStatus,
 } from "../api/intents";
+import { ActionRow } from "../components/ActionRow";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { CancelIntentDialog } from "../components/CancelIntentDialog";
+import { DonationSteps } from "../components/DonationSteps";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { TextField } from "../components/TextField";
 import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
-import { formatDateTime } from "../format";
+import { isConflict } from "../errors";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
+import { useStatusFocus } from "../hooks/useStatusFocus";
 import { FILTER_CLASS } from "./InstitutionNeeds";
 import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
+
+const TITLE_ID = "received-intents-title";
 
 const statuses: DonationIntentStatus[] = [
   "registered",
@@ -65,7 +70,7 @@ function ScheduleForm({
         onChange={(event) => setScheduledFor(event.target.value)}
       />
       {errorMessage && <ErrorMessage message={errorMessage} />}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <SecondaryButton disabled={pending} onClick={onClose}>
           Voltar
         </SecondaryButton>
@@ -75,49 +80,94 @@ function ScheduleForm({
   );
 }
 
-function DonorContact({ intent }: Readonly<{ intent: DonationIntent }>) {
-  // The API hides the donor phone once the interest is cancelled
-  if (intent.status === "cancelled") return null;
+function IntentHeading({ intent }: Readonly<{ intent: DonationIntent }>) {
   return (
-    <WhatsAppContactButton
-      label="Falar com o doador"
-      noPhoneHint="O doador não cadastrou telefone."
-      load={() => getIntentContact(intent.id)}
-    />
+    <div className="wrap-anywhere">
+      <h2 className="text-xl font-bold">{intent.need_title}</h2>
+      <p className="text-slate-600">{institutionName(intent)}</p>
+      {intent.message && (
+        <div className="mt-3">
+          <p className="text-sm font-bold text-slate-600">Mensagem do doador</p>
+          <p className="whitespace-pre-line">{intent.message}</p>
+        </div>
+      )}
+    </div>
   );
 }
 
 interface IntentCardProps {
   intent: DonationIntent;
+  statusId: string;
   action: ReturnType<typeof useAction>;
   onUpdate: (intent: DonationIntent) => void;
   onCancel: (intent: DonationIntent) => void;
+  onConflict: () => void;
 }
 
-function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardProps>) {
+function IntentCard({
+  intent,
+  statusId,
+  action,
+  onUpdate,
+  onCancel,
+  onConflict,
+}: Readonly<IntentCardProps>) {
   const [scheduling, setScheduling] = useState(false);
 
   function change(request: (id: number) => Promise<DonationIntent>) {
-    action.run(async () => onUpdate(await request(intent.id)));
+    action.run(async () => {
+      try {
+        onUpdate(await request(intent.id));
+      } catch (error) {
+        if (isConflict(error)) onConflict();
+        throw error;
+      }
+    });
   }
 
+  // The API hides the donor phone once the interest is cancelled
   return (
     <li
       aria-label={`Interesse ${String(intent.id)}`}
-      className="space-y-4 rounded-xl border border-slate-200 p-5"
+      className="space-y-5 rounded-xl border border-slate-200 p-4 sm:p-5"
     >
-      <div>
-        <h2 className="text-xl font-bold">{intent.need_title}</h2>
-        <p className="text-slate-600">{institutionName(intent)}</p>
-        <p>Status: {intentStatusLabels[intent.status]}</p>
-        {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
-        {intent.scheduled_for && (
-          <p className="text-slate-600">
-            Entrega agendada para {formatDateTime(intent.scheduled_for)}
-          </p>
-        )}
-      </div>
-      {scheduling ? (
+      <ActionRow
+        actions={
+          !scheduling &&
+          intent.status !== "cancelled" && (
+            <>
+              <WhatsAppContactButton
+                label="Contatar doador"
+                noPhoneHint="O doador não cadastrou telefone."
+                load={() => getIntentContact(intent.id)}
+              />
+              {intent.status === "registered" && (
+                <SecondaryButton disabled={action.pending} onClick={() => change(contactIntent)}>
+                  Em contato
+                </SecondaryButton>
+              )}
+              {intent.status === "in_contact" && (
+                <SecondaryButton disabled={action.pending} onClick={() => setScheduling(true)}>
+                  Agendar entrega
+                </SecondaryButton>
+              )}
+              {intent.status === "delivered" && (
+                <SecondaryButton disabled={action.pending} onClick={() => change(receiveIntent)}>
+                  Confirmar recebimento
+                </SecondaryButton>
+              )}
+              {activeStatuses.includes(intent.status) && (
+                <SecondaryButton disabled={action.pending} onClick={() => onCancel(intent)}>
+                  Cancelar
+                </SecondaryButton>
+              )}
+            </>
+          )
+        }
+      >
+        <IntentHeading intent={intent} />
+      </ActionRow>
+      {scheduling && (
         <ScheduleForm
           intent={intent}
           onDone={(updated) => {
@@ -126,40 +176,18 @@ function IntentCard({ intent, action, onUpdate, onCancel }: Readonly<IntentCardP
           }}
           onClose={() => setScheduling(false)}
         />
-      ) : (
-        <div className="flex flex-wrap gap-3 empty:hidden">
-          <DonorContact intent={intent} />
-          {intent.status === "registered" && (
-            <SecondaryButton disabled={action.pending} onClick={() => change(contactIntent)}>
-              Em contato
-            </SecondaryButton>
-          )}
-          {intent.status === "in_contact" && (
-            <SecondaryButton disabled={action.pending} onClick={() => setScheduling(true)}>
-              Agendar entrega
-            </SecondaryButton>
-          )}
-          {intent.status === "delivered" && (
-            <SecondaryButton disabled={action.pending} onClick={() => change(receiveIntent)}>
-              Confirmar recebimento
-            </SecondaryButton>
-          )}
-          {activeStatuses.includes(intent.status) && (
-            <SecondaryButton disabled={action.pending} onClick={() => onCancel(intent)}>
-              Cancelar
-            </SecondaryButton>
-          )}
-        </div>
       )}
+      <DonationSteps intent={intent} statusId={statusId} />
     </li>
   );
 }
 
 export function ReceivedIntents() {
-  const { intents, loading, loadError, replace } = useIntents(listReceivedIntents);
+  const { intents, loading, loadError, replace, reload } = useIntents(listReceivedIntents);
   const [filter, setFilter] = useState<DonationIntentStatus | "all">("all");
   const [cancelling, setCancelling] = useState<DonationIntent | null>(null);
   const action = useAction();
+  const { statusId, focusStatus } = useStatusFocus(TITLE_ID);
 
   function done(updated: DonationIntent) {
     action.setErrorMessage(null);
@@ -173,7 +201,9 @@ export function ReceivedIntents() {
 
   return (
     <section className="space-y-5 rounded border border-slate-200 bg-white p-6 sm:p-8">
-      <h1 className="text-3xl font-extrabold">Interesses recebidos</h1>
+      <h1 id={TITLE_ID} tabIndex={-1} className="text-3xl font-extrabold">
+        Interesses recebidos
+      </h1>
       <fieldset aria-label="Filtrar por status" className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -207,9 +237,11 @@ export function ReceivedIntents() {
             <IntentCard
               key={intent.id}
               intent={intent}
+              statusId={statusId(intent.id)}
               action={action}
               onUpdate={done}
               onCancel={setCancelling}
+              onConflict={reload}
             />
           ))}
         </ul>
@@ -223,6 +255,7 @@ export function ReceivedIntents() {
           onDone={(updated) => {
             done(updated);
             setCancelling(null);
+            focusStatus(updated.id);
           }}
           onClose={() => setCancelling(null)}
         />

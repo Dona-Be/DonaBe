@@ -1,15 +1,8 @@
 import { useState, type SubmitEvent } from "react";
-import { useNavigate } from "react-router";
-import { logout } from "../api/auth";
-import { createManager } from "../api/profiles";
-import { useAuth } from "../auth/useAuth";
-import { AuthLayout } from "../components/AuthLayout";
-import { PrimaryButton, SecondaryButton } from "../components/Button";
-import { ErrorMessage } from "../components/ErrorMessage";
-import { useAction } from "../hooks/useAction";
+import { SetupStep } from "../components/SetupStep";
 import type { Role } from "../types/user";
-import { routes } from "../routes";
 import { DonorForm } from "./DonorForm";
+import { ManagerForm } from "./ManagerForm";
 
 const OPTION_CLASS =
   "flex h-20 cursor-pointer items-center rounded-xl border border-slate-500 px-6 text-xl " +
@@ -23,59 +16,37 @@ const OPTIONS: { role: Role; label: string }[] = [
 ];
 
 export function ProfileSetup() {
-  const { setUser } = useAuth();
-  const navigate = useNavigate();
-  const { errorMessage, setErrorMessage, pending, run } = useAction();
   const [role, setRole] = useState<Role>("donor");
   const [choosing, setChoosing] = useState(true);
 
-  if (!choosing) return <DonorForm onBack={() => setChoosing(true)} />;
+  if (!choosing) {
+    const onBack = () => setChoosing(true);
+    return role === "donor" ? <DonorForm onBack={onBack} /> : <ManagerForm onBack={onBack} />;
+  }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorMessage(null);
-    if (role === "donor") setChoosing(false);
-    else
-      run(() =>
-        createManager().then((user) => {
-          setUser(user);
-          void navigate(routes.newInstitution);
-        }),
-      );
+    setChoosing(false);
   }
 
   return (
-    <AuthLayout title="Perfil">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <fieldset className="space-y-3">
-          <legend className="sr-only">Como você vai usar o DonaBe?</legend>
-          {OPTIONS.map((option) => (
-            <label key={option.role} className={OPTION_CLASS}>
-              <input
-                type="radio"
-                name="role"
-                className="sr-only"
-                checked={role === option.role}
-                onChange={() => setRole(option.role)}
-              />
-              {option.label}
-            </label>
-          ))}
-        </fieldset>
-        <p className="text-slate-600">Esta escolha não pode ser alterada depois.</p>
-        {errorMessage && <ErrorMessage message={errorMessage} />}
-        <div className="flex gap-3">
-          <SecondaryButton
-            disabled={pending}
-            onClick={() => run(() => logout().then(() => setUser(null)))}
-          >
-            Sair
-          </SecondaryButton>
-          <PrimaryButton disabled={pending} className="flex-1">
-            Continuar
-          </PrimaryButton>
-        </div>
-      </form>
-    </AuthLayout>
+    <SetupStep step={2} title="Seus interesses" submitLabel="Continuar" onSubmit={handleSubmit}>
+      <fieldset className="space-y-3">
+        <legend className="sr-only">Como você vai usar o DonaBe?</legend>
+        {OPTIONS.map((option) => (
+          <label key={option.role} className={OPTION_CLASS}>
+            <input
+              type="radio"
+              name="role"
+              className="sr-only"
+              checked={role === option.role}
+              onChange={() => setRole(option.role)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </fieldset>
+      <p className="text-slate-600">Esta escolha não pode ser alterada depois.</p>
+    </SetupStep>
   );
 }

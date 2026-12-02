@@ -46,7 +46,7 @@ def preview_institution(
     status_code=status.HTTP_201_CREATED,
     response_model=PublicInstitution,
     summary="Register an institution",
-    description="Fields left out or null come from the official CNPJ data.",
+    description="Phone and contact e-mail are required. Others left out come from the CNPJ.",
     dependencies=[Depends(limit_cnpj_lookups), Depends(limit_cep_lookups)],
 )
 def create_institution(
@@ -112,7 +112,7 @@ def read_institution(
     "/{institution_id}",
     response_model=PublicInstitution,
     summary="Edit your institution",
-    description="Fields left out or null are kept. An empty text removes an optional field.",
+    description="Left out or null keeps a field. An empty text removes it, except contacts.",
     # The manager is checked first, so the limiter cannot replace its 401.
     dependencies=[Depends(get_current_manager), Depends(limit_cep_lookups)],
 )

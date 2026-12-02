@@ -9,7 +9,7 @@ from src.domain.user_profile import UserProfile
 from src.models.user import Donor, Manager, User
 
 LOGIN_REQUIRED_MESSAGE = "Você precisa entrar para continuar."
-NO_PENDING_SIGNUP_MESSAGE = "Nenhum cadastro pendente. Entre com o Google novamente."
+NO_PENDING_SIGNUP_MESSAGE = "Nenhum cadastro pendente. Entre ou crie sua conta novamente."
 ROLE_ALREADY_CHOSEN_MESSAGE = "Você já escolheu o seu papel."
 DONORS_ONLY_MESSAGE = "Acesso permitido apenas para doadores."
 MANAGERS_ONLY_MESSAGE = "Acesso permitido apenas para gestores."

@@ -44,11 +44,6 @@ class CepWithoutCoordinatesError(DomainError):
         super().__init__(f"O CEP {cep} não tem uma localização conhecida. Informe um CEP próximo.")
 
 
-class RouteNotFoundError(DomainError):
-    def __init__(self) -> None:
-        super().__init__("Não foi possível traçar uma rota entre os dois endereços.")
-
-
 class FieldNotInProfileError(DomainError):
     def __init__(self, field: str) -> None:
         super().__init__(f"O campo {field} não faz parte do seu perfil.")
@@ -129,21 +124,21 @@ class ActiveIntentAlreadyExistsError(DomainError):
         super().__init__("Já existe um interesse ativo seu nesta necessidade.")
 
 
-class NotIntentDonorError(DomainError):
-    def __init__(self) -> None:
-        super().__init__("Apenas o doador desta intenção pode alterá-la.")
-
-
 class NotIntentManagerError(DomainError):
     def __init__(self) -> None:
         super().__init__("Apenas o gestor da instituição pode acessar as intenções de doação dela.")
 
 
-class NotIntentParticipantError(DomainError):
-    def __init__(self) -> None:
-        super().__init__("Apenas o doador e o gestor desta intenção podem ver o contato.")
-
-
 class DonorWithoutLocationError(DomainError):
     def __init__(self) -> None:
         super().__init__("Informe seu CEP no perfil para buscar instituições perto de você.")
+
+
+class InvalidCredentialsError(DomainError):
+    def __init__(self) -> None:
+        super().__init__("E-mail ou senha incorretos.")
+
+
+class GoogleLoginRejectedError(DomainError):
+    def __init__(self) -> None:
+        super().__init__("Este e-mail já tem senha. Entre com e-mail e senha.")

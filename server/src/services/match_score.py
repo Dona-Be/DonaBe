@@ -24,7 +24,7 @@ CAUSE_LABELS = {
     Cause.ENVIRONMENT: "Meio ambiente",
 }
 VERDICT_LABELS = {
-    Verdict.LIKELY_CHARITY: "provável instituição beneficente",
+    Verdict.LIKELY_CHARITY: "instituição beneficente",
     Verdict.NONPROFIT: "entidade sem fins lucrativos",
 }
 

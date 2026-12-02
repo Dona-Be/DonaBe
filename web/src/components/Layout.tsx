@@ -7,12 +7,11 @@ import { ErrorMessage } from "./ErrorMessage";
 import { Logo } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 
-function Separator() {
-  return (
-    <span aria-hidden="true" className="hidden sm:inline">
-      |
-    </span>
-  );
+const BLOCK_DIVIDER = "hidden lg:block";
+const LINK_DIVIDER = "hidden sm:block";
+
+function Divider({ className = "" }: Readonly<{ className?: string }>) {
+  return <span aria-hidden="true" className={`h-8 w-px shrink-0 bg-slate-300 ${className}`} />;
 }
 
 export function Layout() {
@@ -21,55 +20,57 @@ export function Layout() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 p-4">
-          <Link to={routes.dashboard} className="text-xl">
+      <header className="border-b border-slate-200 bg-white px-4 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 py-3">
+          <Link to={routes.dashboard} className="shrink-0 text-xl">
             <Logo />
           </Link>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-            <nav className="flex flex-wrap gap-x-3 whitespace-nowrap">
-              <Link to={routes.dashboard} className="hover:underline">
-                Início
-              </Link>
-              <Separator />
-              <Link to={routes.profile} className="hover:underline">
-                Meu perfil
-              </Link>
-              {role === "donor" && (
-                <>
-                  <Separator />
-                  <Link to={routes.search} className="hover:underline">
-                    Buscar instituições
-                  </Link>
-                  <Separator />
-                  <Link to={routes.myDonations} className="hover:underline">
-                    Minhas doações
-                  </Link>
-                </>
-              )}
-              {role === "manager" && (
-                <>
-                  <Separator />
-                  <Link to={routes.institutions} className="hover:underline">
-                    Minhas instituições
-                  </Link>
-                  <Separator />
-                  <Link to={routes.receivedIntents} className="hover:underline">
-                    Interesses recebidos
-                  </Link>
-                </>
-              )}
-              <Separator />
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => run(() => logout().then(() => setUser(null)))}
-                className="cursor-pointer hover:underline"
-              >
-                Sair
-              </button>
-            </nav>
+          <Divider className={BLOCK_DIVIDER} />
+          <nav className="order-last flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-1 sm:gap-x-4 whitespace-nowrap lg:order-none lg:w-auto lg:flex-1">
+            <Link to={routes.dashboard} className="hover:underline">
+              Início
+            </Link>
+            <Divider className={LINK_DIVIDER} />
+            <Link to={routes.profile} className="hover:underline">
+              Meu perfil
+            </Link>
+            {role === "donor" && (
+              <>
+                <Divider className={LINK_DIVIDER} />
+                <Link to={routes.search} className="hover:underline">
+                  Buscar instituições
+                </Link>
+                <Divider className={LINK_DIVIDER} />
+                <Link to={routes.myDonations} className="hover:underline">
+                  Minhas doações
+                </Link>
+              </>
+            )}
+            {role === "manager" && (
+              <>
+                <Divider className={LINK_DIVIDER} />
+                <Link to={routes.institutions} className="hover:underline">
+                  Minhas instituições
+                </Link>
+                <Divider className={LINK_DIVIDER} />
+                <Link to={routes.receivedIntents} className="hover:underline">
+                  Interesses recebidos
+                </Link>
+              </>
+            )}
+          </nav>
+          <Divider className={BLOCK_DIVIDER} />
+          <div className="relative ml-auto flex shrink-0 items-center gap-4">
             <NotificationBell />
+            <Divider />
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(() => logout().then(() => setUser(null)))}
+              className="cursor-pointer hover:underline"
+            >
+              Sair
+            </button>
           </div>
         </div>
       </header>

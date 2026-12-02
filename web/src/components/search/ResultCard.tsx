@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Link } from "react-router";
 import type { InstitutionVerdict } from "../../api/institutions";
 import type { SearchResult } from "../../api/search";
@@ -33,29 +34,61 @@ function MatchDetails({ score, reasons }: Readonly<{ score: number; reasons: str
   );
 }
 
+function VerifiedBadge({ id }: Readonly<{ id: string }>) {
+  return (
+    <span
+      id={id}
+      role="img"
+      aria-label="CNPJ verificado"
+      title="CNPJ verificado"
+      className="ml-1.5 inline-flex size-4 translate-y-0.5 items-center justify-center rounded-full bg-slate-500 align-baseline text-white"
+    >
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        className="size-3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M4 8.5 6.75 11 12 5.5" />
+      </svg>
+    </span>
+  );
+}
+
 function CardHeader({ result }: Readonly<{ result: SearchResult }>) {
+  const badgeId = useId();
+  const name = result.trade_name ?? result.legal_name;
+  const verified = VERIFIED_VERDICTS.has(result.verdict);
+
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="text-lg leading-snug font-bold wrap-anywhere">
           <Link
             to={`${routes.institutions}/${String(result.id)}`}
+            aria-label={verified ? name : undefined}
+            aria-describedby={verified ? badgeId : undefined}
             className="text-slate-900 transition-colors duration-200 hover:text-sky-800 hover:underline"
           >
-            {result.trade_name ?? result.legal_name}
+            {verified ? (
+              <>
+                {/* The last letter holds the badge on its line */}
+                {name.slice(0, -1)}
+                <span className="whitespace-nowrap">
+                  {name.slice(-1)}
+                  <VerifiedBadge id={badgeId} />
+                </span>
+              </>
+            ) : (
+              name
+            )}
           </Link>
         </h2>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
-          <span>{institutionTypeLabels[result.type]}</span>
-          {VERIFIED_VERDICTS.has(result.verdict) && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
-                CNPJ verificado
-              </span>
-            </>
-          )}
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{institutionTypeLabels[result.type]}</p>
       </div>
       <p className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700">
         <span className="sr-only">Distância: </span>

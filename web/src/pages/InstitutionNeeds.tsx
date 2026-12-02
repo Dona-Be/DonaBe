@@ -11,7 +11,8 @@ import {
   type NeedChanges,
   type NeedStatus,
 } from "../api/needs";
-import { PRIMARY_CLASS } from "../components/Button";
+import { ActionRow, ROW_ITEM_CLASS, ROW_LIST_CLASS } from "../components/ActionRow";
+import { PRIMARY_CLASS, SecondaryButton } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { FriendlyError, friendlyMessage } from "../errors";
@@ -63,9 +64,6 @@ const changeTexts: Record<StatusChange, { title: string; confirm: string; done: 
   },
 };
 
-const ACTION_CLASS =
-  "rounded-full border border-slate-500 px-5 py-3 font-bold hover:bg-slate-50 " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700";
 export const FILTER_CLASS =
   "cursor-pointer rounded-full border border-slate-500 px-4 py-2 aria-pressed:border-sky-700 " +
   "aria-pressed:bg-sky-100 aria-pressed:ring-1 aria-pressed:ring-sky-700 " +
@@ -125,38 +123,39 @@ function StatusFilter({
   );
 }
 
-interface NeedCardProps {
+interface NeedRowProps {
   need: Need;
   onEdit: () => void;
   onChangeStatus: (change: StatusChange) => void;
 }
 
-function NeedCard({ need, onEdit, onChangeStatus }: Readonly<NeedCardProps>) {
-  const isOpen = need.status === "open";
-
+function NeedRow({ need, onEdit, onChangeStatus }: Readonly<NeedRowProps>) {
   return (
-    <article aria-label={need.title} className="space-y-3 rounded-xl border border-slate-200 p-5">
-      <h3 className="text-xl font-bold">{need.title}</h3>
-      {need.quantity && <p className="text-slate-600">Quantidade: {need.quantity}</p>}
-      <p className="whitespace-pre-line">{need.description}</p>
-      {need.closed_at && (
-        <p className="text-sm text-slate-600">
-          {statusLabels[need.status]} em {formatDate(need.closed_at)}
-        </p>
-      )}
-      {isOpen && (
-        <div className="flex flex-wrap gap-3 pt-2">
-          <button type="button" onClick={onEdit} className={ACTION_CLASS}>
-            Editar
-          </button>
-          <button type="button" onClick={() => onChangeStatus("fulfill")} className={ACTION_CLASS}>
-            Marcar como atendida
-          </button>
-          <button type="button" onClick={() => onChangeStatus("close")} className={ACTION_CLASS}>
-            Encerrar
-          </button>
+    <article aria-label={need.title}>
+      <ActionRow
+        actions={
+          need.status === "open" && (
+            <>
+              <SecondaryButton onClick={onEdit}>Editar</SecondaryButton>
+              <SecondaryButton onClick={() => onChangeStatus("fulfill")}>
+                Marcar como atendida
+              </SecondaryButton>
+              <SecondaryButton onClick={() => onChangeStatus("close")}>Encerrar</SecondaryButton>
+            </>
+          )
+        }
+      >
+        <div className="space-y-3">
+          <h3 className="text-xl font-bold">{need.title}</h3>
+          {need.quantity && <p className="text-slate-600">Quantidade: {need.quantity}</p>}
+          <p className="whitespace-pre-line">{need.description}</p>
+          {need.closed_at && (
+            <p className="text-sm text-slate-600">
+              {statusLabels[need.status]} em {formatDate(need.closed_at)}
+            </p>
+          )}
         </div>
-      )}
+      </ActionRow>
     </article>
   );
 }
@@ -196,10 +195,10 @@ function NeedList({
   return (
     <ul
       aria-label={`Necessidades ${filterLabels[statusFilter].toLowerCase()}`}
-      className="space-y-4"
+      className={ROW_LIST_CLASS}
     >
       {shown.map((need) => (
-        <li key={need.id}>
+        <li key={need.id} className={ROW_ITEM_CLASS}>
           {need.id === editingId ? (
             <NeedForm
               existing={need}
@@ -207,7 +206,7 @@ function NeedList({
               onCancel={onCancelEdit}
             />
           ) : (
-            <NeedCard
+            <NeedRow
               need={need}
               onEdit={() => onEdit(need)}
               onChangeStatus={(change) => onChangeStatus({ need, change })}
@@ -258,9 +257,12 @@ function NeedsHeader({
 }: Readonly<{ institution: Institution; onCreate: () => void }>) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <h1 className="text-3xl font-extrabold sm:text-4xl">
-        Necessidades – {institution.trade_name ?? institution.legal_name}
-      </h1>
+      <hgroup className="min-w-0 space-y-1">
+        <h1 className="text-3xl font-extrabold sm:text-4xl">
+          {institution.trade_name ?? institution.legal_name}
+        </h1>
+        <p className="text-2xl font-bold text-slate-600 sm:text-3xl">Necessidades</p>
+      </hgroup>
       <button type="button" onClick={onCreate} className={`${PRIMARY_CLASS} shrink-0`}>
         Nova necessidade
       </button>
