@@ -1,7 +1,5 @@
 from typing import Any
 
-from src.connectors.schemas import Coordinates
-
 # Real BrasilAPI answer on 2026-11-02.
 PAULISTA: dict[str, Any] = {
     "cep": "01310200",
@@ -59,8 +57,3 @@ CNPJ_NOT_FOUND: dict[str, Any] = {
     "message": "tax id not registered at revenue service",
 }
 CNPJ_RATE_LIMITED: dict[str, Any] = {"code": 429, "message": "rate limit exceeded"}
-
-# Real OSRM answer between Praça da Sé and Avenida do Estado (2026-11-02).
-PRACA_DA_SE = Coordinates(latitude=-23.550520, longitude=-46.633309)
-AV_DO_ESTADO = Coordinates(latitude=-23.533773, longitude=-46.625290)
-ROUTE_OK: dict[str, Any] = {"code": "Ok", "routes": [{"distance": 3570.3, "duration": 395.2}]}

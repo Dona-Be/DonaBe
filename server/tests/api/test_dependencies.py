@@ -6,15 +6,7 @@ from fastapi.testclient import TestClient
 from src.api.dependencies import CnpjServiceDep, LocationServiceDep, get_http_client
 from src.api.error_handlers import register_error_handlers
 from tests.connectors.fakes import FakeApi, no_network_client
-from tests.connectors.samples import (
-    AACD,
-    AACD_TAX_ID,
-    AV_DO_ESTADO,
-    CEP_NOT_FOUND,
-    PAULISTA,
-    PRACA_DA_SE,
-    ROUTE_OK,
-)
+from tests.connectors.samples import AACD, AACD_TAX_ID, CEP_NOT_FOUND, PAULISTA
 
 
 def app_with_routes() -> FastAPI:
@@ -29,10 +21,6 @@ def app_with_routes() -> FastAPI:
     @app.get("/cep/{cep}")
     def locate(cep: str, service: LocationServiceDep) -> dict[str, str]:
         return {"city": service.locate(cep).city}
-
-    @app.get("/route")
-    def route(service: LocationServiceDep) -> dict[str, float]:
-        return {"distance_meters": service.route_between(PRACA_DA_SE, AV_DO_ESTADO).distance_meters}
 
     return app
 
@@ -68,19 +56,6 @@ def test_the_location_service_reaches_brasilapi_through_the_http_client_of_the_a
 
     assert response.json() == {"city": "São Paulo"}
     assert str(fake_api.requests[0].url) == "https://brasilapi.com.br/api/cep/v2/01310200"
-
-
-def test_the_location_service_reaches_osrm_through_the_http_client_of_the_app(
-    fake_api: FakeApi,
-) -> None:
-    fake_api.response = httpx2.Response(200, json=ROUTE_OK)
-
-    response = client_with(fake_api.client()).get("/route")
-
-    assert response.json() == {"distance_meters": 3570.3}
-    assert str(fake_api.requests[0].url).startswith(
-        "https://router.project-osrm.org/route/v1/driving/"
-    )
 
 
 def test_an_invalid_cnpj_answers_422_before_any_request_is_made() -> None:

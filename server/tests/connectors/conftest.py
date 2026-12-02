@@ -4,7 +4,6 @@ import pytest
 
 from src.connectors.addresses import BrasilApiAddressLookup
 from src.connectors.companies import CnpjaCompanyLookup
-from src.connectors.routing import OsrmRoutePlanner
 from tests.connectors.fakes import FakeApi, FakeClock
 
 
@@ -16,11 +15,6 @@ def address_lookup(fake_api: FakeApi) -> BrasilApiAddressLookup:
 @pytest.fixture
 def company_lookup(fake_api: FakeApi) -> CnpjaCompanyLookup:
     return CnpjaCompanyLookup(fake_api.client())
-
-
-@pytest.fixture
-def route_planner(fake_api: FakeApi) -> OsrmRoutePlanner:
-    return OsrmRoutePlanner(fake_api.client())
 
 
 @pytest.fixture

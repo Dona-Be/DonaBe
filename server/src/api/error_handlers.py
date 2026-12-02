@@ -37,7 +37,6 @@ from src.domain.exceptions import (
     NotIntentManagerError,
     NotIntentParticipantError,
     NotNeedManagerError,
-    RouteNotFoundError,
     UnsupportedLegalNatureError,
     UserAlreadyExistsError,
 )
@@ -74,7 +73,6 @@ HTTP_STATUS_BY_ERROR: dict[type[Exception], int] = {
     NeedNotOpenForIntentError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     CnpjNotFoundError: status.HTTP_404_NOT_FOUND,
     CepNotFoundError: status.HTTP_404_NOT_FOUND,
-    RouteNotFoundError: status.HTTP_404_NOT_FOUND,
     NotificationNotFoundError: status.HTTP_404_NOT_FOUND,
     InstitutionNotFoundError: status.HTTP_404_NOT_FOUND,
     NeedNotFoundError: status.HTTP_404_NOT_FOUND,

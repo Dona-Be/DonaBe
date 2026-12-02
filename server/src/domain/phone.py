@@ -26,18 +26,8 @@ VALID_AREA_CODES = frozenset({
 AREA_CODE = "([1-9]{2})"
 CELLPHONE_NUMBER = "9[0-9]{8}"
 LANDLINE_NUMBER = "[2-5][0-9]{7}"
-CELLPHONE_PATTERN = re.compile(f"^{AREA_CODE}{CELLPHONE_NUMBER}$")
-LANDLINE_PATTERN = re.compile(f"^{AREA_CODE}{LANDLINE_NUMBER}$")
 PHONE_PATTERN = re.compile(f"^{AREA_CODE}(?:{CELLPHONE_NUMBER}|{LANDLINE_NUMBER})$")
 NOT_DIGIT = re.compile(r"[^0-9]")
-
-
-def validate_cellphone(number: str) -> str:
-    return validate_phone(number, CELLPHONE_PATTERN)
-
-
-def validate_landline(number: str) -> str:
-    return validate_phone(number, LANDLINE_PATTERN)
 
 
 def validate_cellphone_or_landline(number: str) -> str:
