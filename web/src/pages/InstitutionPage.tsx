@@ -14,6 +14,7 @@ import {
 } from "../api/institutions";
 import { useAuth } from "../auth/useAuth";
 import { causeLabels } from "../causes";
+import { ActionRow, ROW_ITEM_CLASS, ROW_LIST_CLASS } from "../components/ActionRow";
 import { PRIMARY_CLASS, PrimaryButton, SecondaryButton } from "../components/Button";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { Section } from "../components/Section";
@@ -21,10 +22,13 @@ import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
 import { friendlyMessage } from "../errors";
-import { formatAddress, formatPhone } from "../format";
+import { formatAddress, formatCnpj, formatPhone } from "../format";
 import { institutionTypeLabels, institutionVerdictLabels } from "./institutionLabels";
 
 const LINK_CLASS = "text-sky-800 underline";
+const STATUS_CLASS =
+  "flex h-14 items-center justify-center rounded-full bg-sky-100 px-6 text-center " +
+  "font-semibold text-sky-900";
 // As in the API, a donor may show interest again after these statuses.
 const FINISHED_STATUSES: DonationIntentStatus[] = ["received", "cancelled"];
 
@@ -103,13 +107,72 @@ function InterestForm({
         className="w-full rounded-lg border border-slate-500 p-4 focus:border-sky-700 focus:outline-1"
       />
       {errorMessage && <ErrorMessage message={errorMessage} />}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <SecondaryButton disabled={pending} onClick={onCancel}>
           Cancelar
         </SecondaryButton>
         <PrimaryButton disabled={pending}>Confirmar interesse</PrimaryButton>
       </div>
     </form>
+  );
+}
+
+function NeedDetails({ need }: Readonly<{ need: OpenNeed }>) {
+  return (
+    <>
+      <h3 className="font-bold">{need.title}</h3>
+      {need.quantity && <p className="text-slate-600">Quantidade: {need.quantity}</p>}
+      <p className="whitespace-pre-line">{need.description}</p>
+    </>
+  );
+}
+
+interface DonorNeedProps {
+  institutionId: number;
+  need: OpenNeed;
+  interested: boolean;
+  canOffer: boolean;
+  formOpen: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onRegistered: (intent: DonationIntent) => void;
+}
+
+function DonorNeed({
+  institutionId,
+  need,
+  interested,
+  canOffer,
+  formOpen,
+  onOpen,
+  onClose,
+  onRegistered,
+}: Readonly<DonorNeedProps>) {
+  return (
+    <>
+      <ActionRow
+        actions={
+          <>
+            {interested && <p className={STATUS_CLASS}>Interesse registrado</p>}
+            {canOffer && !interested && !formOpen && (
+              <button type="button" onClick={onOpen} className={PRIMARY_CLASS}>
+                Quero doar
+              </button>
+            )}
+            <WhatsAppContactButton
+              label="Contatar instituição"
+              noPhoneHint="A instituição não cadastrou telefone."
+              load={() => getInstitutionContact(institutionId, need.id)}
+            />
+          </>
+        }
+      >
+        <NeedDetails need={need} />
+      </ActionRow>
+      {formOpen && !interested && (
+        <InterestForm need={need} onRegistered={onRegistered} onCancel={onClose} />
+      )}
+    </>
   );
 }
 
@@ -134,46 +197,26 @@ function NeedsSection({
         {needs.length === 0 ? (
           <p className="text-slate-600">Nenhuma necessidade aberta no momento.</p>
         ) : (
-          <ul className="space-y-4">
+          <ul className={ROW_LIST_CLASS}>
             {needs.map((need) => (
-              <li key={need.id} className="wrap-anywhere">
-                <h3 className="font-bold">{need.title}</h3>
-                {need.quantity && <p className="text-slate-600">Quantidade: {need.quantity}</p>}
-                <p className="whitespace-pre-line">{need.description}</p>
-                {role === "donor" &&
-                  (activeNeed === need.id && !hasInterest(need.id) ? (
-                    <InterestForm
-                      need={need}
-                      onRegistered={(intent) => {
-                        setRegisteredNeeds((current) => new Set(current).add(intent.need_id));
-                        setActiveNeed(null);
-                      }}
-                      onCancel={() => setActiveNeed(null)}
-                    />
-                  ) : (
-                    <div className="mt-4 flex flex-wrap items-start gap-3">
-                      {hasInterest(need.id) ? (
-                        <p className="font-semibold text-sky-800 sm:leading-14">
-                          Interesse registrado
-                        </p>
-                      ) : (
-                        !loadError && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveNeed(need.id)}
-                            className={PRIMARY_CLASS}
-                          >
-                            Quero doar
-                          </button>
-                        )
-                      )}
-                      <WhatsAppContactButton
-                        label="Falar com a instituição"
-                        noPhoneHint="A instituição não cadastrou telefone."
-                        load={() => getInstitutionContact(institutionId, need.id)}
-                      />
-                    </div>
-                  ))}
+              <li key={need.id} className={`${ROW_ITEM_CLASS} wrap-anywhere`}>
+                {role === "donor" ? (
+                  <DonorNeed
+                    institutionId={institutionId}
+                    need={need}
+                    interested={hasInterest(need.id)}
+                    canOffer={!loadError}
+                    formOpen={activeNeed === need.id}
+                    onOpen={() => setActiveNeed(need.id)}
+                    onClose={() => setActiveNeed(null)}
+                    onRegistered={(intent) => {
+                      setRegisteredNeeds((current) => new Set(current).add(intent.need_id));
+                      setActiveNeed(null);
+                    }}
+                  />
+                ) : (
+                  <NeedDetails need={need} />
+                )}
               </li>
             ))}
           </ul>
@@ -188,6 +231,7 @@ function ContactsSection({ institution }: Readonly<InstitutionProps>) {
     ["Site", institution.website],
     ["Instagram", institution.instagram],
     ["Facebook", institution.facebook],
+    ["X (Twitter)", institution.twitter],
   ] as const;
 
   return (
@@ -213,6 +257,7 @@ function ContactsSection({ institution }: Readonly<InstitutionProps>) {
               </Detail>
             ),
         )}
+        <Detail label="CNPJ">{formatCnpj(institution.cnpj)}</Detail>
         <Detail label="Endereço" wide>
           {formatAddress(institution)}
         </Detail>
@@ -232,9 +277,9 @@ function InstitutionDetails({ institution }: Readonly<InstitutionProps>) {
           {institutionTypeLabels[institution.type]} em {institution.city}, {institution.state}
         </p>
         <p className="text-slate-600">{institutionVerdictLabels[institution.verdict]}</p>
-        <p className="text-slate-600 wrap-anywhere">
-          {institution.trade_name && `${institution.legal_name}, `}CNPJ {institution.cnpj}
-        </p>
+        {institution.trade_name && (
+          <p className="text-slate-600 wrap-anywhere">{institution.legal_name}</p>
+        )}
       </div>
       <div className="divide-y divide-slate-200 border-t border-slate-200">
         <AboutSection institution={institution} />

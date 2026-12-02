@@ -8,13 +8,14 @@ import {
   type DonationIntent,
   type DonationIntentStatus,
 } from "../api/intents";
+import { ActionRow } from "../components/ActionRow";
 import { PrimaryButton, SecondaryButton } from "../components/Button";
 import { CancelIntentDialog } from "../components/CancelIntentDialog";
+import { DonationSteps } from "../components/DonationSteps";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { TextField } from "../components/TextField";
 import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
 import { isConflict } from "../errors";
-import { formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
 import { useStatusFocus } from "../hooks/useStatusFocus";
@@ -69,7 +70,7 @@ function ScheduleForm({
         onChange={(event) => setScheduledFor(event.target.value)}
       />
       {errorMessage && <ErrorMessage message={errorMessage} />}
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <SecondaryButton disabled={pending} onClick={onClose}>
           Voltar
         </SecondaryButton>
@@ -79,15 +80,18 @@ function ScheduleForm({
   );
 }
 
-function DonorContact({ intent }: Readonly<{ intent: DonationIntent }>) {
-  // The API hides the donor phone once the interest is cancelled
-  if (intent.status === "cancelled") return null;
+function IntentHeading({ intent }: Readonly<{ intent: DonationIntent }>) {
   return (
-    <WhatsAppContactButton
-      label="Falar com o doador"
-      noPhoneHint="O doador não cadastrou telefone."
-      load={() => getIntentContact(intent.id)}
-    />
+    <div className="wrap-anywhere">
+      <h2 className="text-xl font-bold">{intent.need_title}</h2>
+      <p className="text-slate-600">{institutionName(intent)}</p>
+      {intent.message && (
+        <div className="mt-3">
+          <p className="text-sm font-bold text-slate-600">Mensagem do doador</p>
+          <p className="whitespace-pre-line">{intent.message}</p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -121,25 +125,49 @@ function IntentCard({
     });
   }
 
+  // The API hides the donor phone once the interest is cancelled
   return (
     <li
       aria-label={`Interesse ${String(intent.id)}`}
-      className="space-y-4 rounded-xl border border-slate-200 p-5"
+      className="space-y-5 rounded-xl border border-slate-200 p-4 sm:p-5"
     >
-      <div>
-        <h2 className="text-xl font-bold">{intent.need_title}</h2>
-        <p className="text-slate-600">{institutionName(intent)}</p>
-        <p id={statusId} tabIndex={-1}>
-          Status: {intentStatusLabels[intent.status]}
-        </p>
-        {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
-        {intent.scheduled_for && (
-          <p className="text-slate-600">
-            Entrega agendada para {formatDateTime(intent.scheduled_for)}
-          </p>
-        )}
-      </div>
-      {scheduling ? (
+      <ActionRow
+        actions={
+          !scheduling &&
+          intent.status !== "cancelled" && (
+            <>
+              <WhatsAppContactButton
+                label="Contatar doador"
+                noPhoneHint="O doador não cadastrou telefone."
+                load={() => getIntentContact(intent.id)}
+              />
+              {intent.status === "registered" && (
+                <SecondaryButton disabled={action.pending} onClick={() => change(contactIntent)}>
+                  Em contato
+                </SecondaryButton>
+              )}
+              {intent.status === "in_contact" && (
+                <SecondaryButton disabled={action.pending} onClick={() => setScheduling(true)}>
+                  Agendar entrega
+                </SecondaryButton>
+              )}
+              {intent.status === "delivered" && (
+                <SecondaryButton disabled={action.pending} onClick={() => change(receiveIntent)}>
+                  Confirmar recebimento
+                </SecondaryButton>
+              )}
+              {activeStatuses.includes(intent.status) && (
+                <SecondaryButton disabled={action.pending} onClick={() => onCancel(intent)}>
+                  Cancelar
+                </SecondaryButton>
+              )}
+            </>
+          )
+        }
+      >
+        <IntentHeading intent={intent} />
+      </ActionRow>
+      {scheduling && (
         <ScheduleForm
           intent={intent}
           onDone={(updated) => {
@@ -148,31 +176,8 @@ function IntentCard({
           }}
           onClose={() => setScheduling(false)}
         />
-      ) : (
-        <div className="flex flex-wrap gap-3 empty:hidden">
-          <DonorContact intent={intent} />
-          {intent.status === "registered" && (
-            <SecondaryButton disabled={action.pending} onClick={() => change(contactIntent)}>
-              Em contato
-            </SecondaryButton>
-          )}
-          {intent.status === "in_contact" && (
-            <SecondaryButton disabled={action.pending} onClick={() => setScheduling(true)}>
-              Agendar entrega
-            </SecondaryButton>
-          )}
-          {intent.status === "delivered" && (
-            <SecondaryButton disabled={action.pending} onClick={() => change(receiveIntent)}>
-              Confirmar recebimento
-            </SecondaryButton>
-          )}
-          {activeStatuses.includes(intent.status) && (
-            <SecondaryButton disabled={action.pending} onClick={() => onCancel(intent)}>
-              Cancelar
-            </SecondaryButton>
-          )}
-        </div>
       )}
+      <DonationSteps intent={intent} statusId={statusId} />
     </li>
   );
 }

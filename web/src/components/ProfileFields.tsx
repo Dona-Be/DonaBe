@@ -17,7 +17,6 @@ export function PostalCodeField({ value, onChange }: Readonly<FieldProps<string>
   return (
     <TextField
       label="CEP"
-      hint="Usamos o CEP para mostrar instituições perto de você."
       inputMode="numeric"
       autoComplete="postal-code"
       value={value}
@@ -28,18 +27,16 @@ export function PostalCodeField({ value, onChange }: Readonly<FieldProps<string>
 }
 
 export function PhoneField({
-  hint = "Só os números.",
+  hint,
   value,
   onChange,
 }: Readonly<FieldProps<Phone> & { hint?: string }>) {
-  const required = value.areaCode + value.number !== "";
   const tidy = () => onChange(tidyPhone(value));
 
   return (
     <div className="grid grid-cols-[5rem_1fr] gap-3">
       <TextField
         label="DDD"
-        required={required}
         pattern="\d{2}"
         title="Dois dígitos"
         inputMode="numeric"
@@ -50,8 +47,6 @@ export function PhoneField({
       />
       <TextField
         label="Telefone"
-        optional
-        required={required}
         hint={hint}
         inputMode="numeric"
         autoComplete="tel-local"

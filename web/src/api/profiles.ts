@@ -33,8 +33,8 @@ export function createDonor(donor: NewDonor): Promise<Profile | null> {
   return nullIfExpired(post<Profile>("/profiles/donor", donor));
 }
 
-export function createManager(): Promise<Profile | null> {
-  return nullIfExpired(post<Profile>("/profiles/manager"));
+export function createManager(phone: string | null): Promise<Profile | null> {
+  return nullIfExpired(post<Profile>("/profiles/manager", { phone }));
 }
 
 export function updateMyProfile(changes: ProfileChanges): Promise<Profile | null> {

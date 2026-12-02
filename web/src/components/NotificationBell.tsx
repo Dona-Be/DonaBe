@@ -293,7 +293,8 @@ export function NotificationBell() {
   }
 
   return (
-    <div ref={container} className="relative">
+    // the panel anchors to the header block around the bell so it fits phones
+    <div ref={container}>
       <button
         ref={button}
         type="button"
@@ -301,17 +302,20 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-controls={open ? PANEL_ID : undefined}
         onClick={toggle}
-        className="relative cursor-pointer rounded-full p-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-700"
+        className="flex cursor-pointer items-center gap-2 rounded-md py-1 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
       >
-        <BellIcon />
-        {count > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs leading-5 font-bold text-white"
-          >
-            {count > MAX_BADGE_COUNT ? `${String(MAX_BADGE_COUNT)}+` : count}
-          </span>
-        )}
+        Notificações
+        <span className="relative">
+          <BellIcon />
+          {count > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-2 -right-2 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs leading-5 font-bold text-white"
+            >
+              {count > MAX_BADGE_COUNT ? `${String(MAX_BADGE_COUNT)}+` : count}
+            </span>
+          )}
+        </span>
       </button>
       {open && (
         <NotificationPanel intentPage={intentPageByRole[role]} onRead={refresh} onClose={close} />

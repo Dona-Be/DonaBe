@@ -2,14 +2,12 @@ import { useState, type SubmitEvent } from "react";
 import { createDonor } from "../api/profiles";
 import { useAuth } from "../auth/useAuth";
 import type { Cause } from "../causes";
-import { AuthLayout } from "../components/AuthLayout";
-import { PrimaryButton, SecondaryButton } from "../components/Button";
-import { ErrorMessage } from "../components/ErrorMessage";
 import { CausesField, PhoneField, PostalCodeField } from "../components/ProfileFields";
+import { SetupStep, type DetailsStepProps } from "../components/SetupStep";
 import { formatPostalCode, joinPhone, splitPhone } from "../format";
 import { useAction } from "../hooks/useAction";
 
-export function DonorForm({ onBack }: Readonly<{ onBack: () => void }>) {
+export function DonorForm({ onBack }: Readonly<DetailsStepProps>) {
   const { setUser } = useAuth();
   const { errorMessage, pending, run } = useAction();
   const [postalCode, setPostalCode] = useState("");
@@ -27,21 +25,18 @@ export function DonorForm({ onBack }: Readonly<{ onBack: () => void }>) {
   }
 
   return (
-    <AuthLayout title="Local e Contato">
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <PostalCodeField value={postalCode} onChange={setPostalCode} />
-        <PhoneField value={phone} onChange={setPhone} />
-        <CausesField value={preferredCauses} onChange={setPreferredCauses} />
-        {errorMessage && <ErrorMessage message={errorMessage} />}
-        <div className="flex gap-3">
-          <SecondaryButton disabled={pending} onClick={onBack}>
-            Voltar
-          </SecondaryButton>
-          <PrimaryButton disabled={pending} className="flex-1">
-            Concluir cadastro
-          </PrimaryButton>
-        </div>
-      </form>
-    </AuthLayout>
+    <SetupStep
+      step={3}
+      title="Local e Contato"
+      submitLabel="Concluir cadastro"
+      onSubmit={handleSubmit}
+      onBack={onBack}
+      errorMessage={errorMessage}
+      pending={pending}
+    >
+      <PostalCodeField value={postalCode} onChange={setPostalCode} />
+      <PhoneField value={phone} onChange={setPhone} />
+      <CausesField value={preferredCauses} onChange={setPreferredCauses} />
+    </SetupStep>
   );
 }

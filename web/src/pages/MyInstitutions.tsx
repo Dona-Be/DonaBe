@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { listMyInstitutions, type Institution } from "../api/institutions";
+import { ActionRow } from "../components/ActionRow";
+import { SECONDARY_CLASS } from "../components/Button";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { friendlyMessage } from "../errors";
+import { formatCnpj } from "../format";
 import { routes } from "../routes";
 import { institutionTypeLabels, institutionVerdictLabels } from "./institutionLabels";
 
-const ACTION_CLASS =
-  "rounded-full border border-slate-500 px-5 py-3 text-center font-bold hover:bg-slate-50";
+const ACTION_CLASS = `${SECONDARY_CLASS} inline-flex items-center justify-center`;
 
 export function MyInstitutions() {
   const [institutions, setInstitutions] = useState<Institution[]>([]);
@@ -56,8 +58,31 @@ export function MyInstitutions() {
       {!loading && institutions.length > 0 && (
         <ul className="space-y-4">
           {institutions.map((institution) => (
-            <li key={institution.id} className="rounded-xl border border-slate-200 p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <li key={institution.id} className="rounded-xl border border-slate-200 p-4 sm:p-5">
+              <ActionRow
+                actions={
+                  <>
+                    <Link
+                      to={`${routes.institutions}/${String(institution.id)}/editar`}
+                      className={ACTION_CLASS}
+                    >
+                      Editar
+                    </Link>
+                    <Link
+                      to={`${routes.institutions}/${String(institution.id)}/necessidades`}
+                      className={ACTION_CLASS}
+                    >
+                      Necessidades
+                    </Link>
+                    <Link
+                      to={`${routes.institutions}/${String(institution.id)}`}
+                      className={ACTION_CLASS}
+                    >
+                      Ver página
+                    </Link>
+                  </>
+                }
+              >
                 <div className="space-y-2">
                   <h2 className="text-xl font-bold">
                     {institution.trade_name ?? institution.legal_name}
@@ -67,31 +92,11 @@ export function MyInstitutions() {
                     {institutionVerdictLabels[institution.verdict]}
                   </p>
                   <p className="text-slate-600">
-                    {institution.city}, {institution.state} · CNPJ {institution.cnpj}
+                    {institution.city}, {institution.state} · CNPJ {formatCnpj(institution.cnpj)}
                   </p>
                   {institution.description && <p>{institution.description}</p>}
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-3">
-                  <Link
-                    to={`${routes.institutions}/${String(institution.id)}`}
-                    className={ACTION_CLASS}
-                  >
-                    Ver página
-                  </Link>
-                  <Link
-                    to={`${routes.institutions}/${String(institution.id)}/necessidades`}
-                    className={ACTION_CLASS}
-                  >
-                    Necessidades
-                  </Link>
-                  <Link
-                    to={`${routes.institutions}/${String(institution.id)}/editar`}
-                    className={ACTION_CLASS}
-                  >
-                    Editar
-                  </Link>
-                </div>
-              </div>
+              </ActionRow>
             </li>
           ))}
         </ul>

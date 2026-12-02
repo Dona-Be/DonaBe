@@ -48,7 +48,7 @@ export function NeedForm({ existing, onSave, onCancel }: Readonly<NeedFormProps>
       <h2 className="text-xl font-bold">{heading}</h2>
       <TextField
         label="Título"
-        hint="O que a instituição precisa, como “Cobertores de casal”."
+        placeholder="Cobertores de casal"
         maxLength={200}
         value={values.title}
         onChange={(event) => update("title", event.target.value)}
@@ -59,22 +59,19 @@ export function NeedForm({ existing, onSave, onCancel }: Readonly<NeedFormProps>
         </label>
         <textarea
           id={`${id}-description`}
-          aria-describedby={`${id}-description-hint`}
           required
           maxLength={2000}
           rows={4}
+          placeholder="Para que serve e como os doadores podem ajudar"
           value={values.description}
           onChange={(event) => update("description", event.target.value)}
           className={TEXTAREA_CLASS}
         />
-        <p id={`${id}-description-hint`} className="mt-2 text-slate-600">
-          Conte para que serve e como os doadores podem ajudar.
-        </p>
       </div>
       <TextField
         label="Quantidade"
         optional
-        hint="Como “20 unidades” ou “10 kg”."
+        placeholder="20 unidades ou 10 kg"
         maxLength={200}
         value={values.quantity}
         onChange={(event) => update("quantity", event.target.value)}
