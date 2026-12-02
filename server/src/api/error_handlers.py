@@ -1,14 +1,16 @@
 import logging
 
 from fastapi import FastAPI, Request, status
-from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.api.frontend_paths import LOGIN_FAILED_PATH
 from src.auth.google import GoogleLoginError
 from src.connectors.exceptions import ExternalServiceError
 from src.core.config import settings
+from src.core.logs import describe_cause, one_line
 from src.domain.exceptions import (
     ActiveIntentAlreadyExistsError,
     CepNotFoundError,
@@ -33,26 +35,24 @@ from src.domain.exceptions import (
     NeedNotOpenForIntentError,
     NotificationNotFoundError,
     NotInstitutionManagerError,
-    NotIntentDonorError,
     NotIntentManagerError,
-    NotIntentParticipantError,
     NotNeedManagerError,
-    RouteNotFoundError,
     UnsupportedLegalNatureError,
     UserAlreadyExistsError,
 )
 
 logger = logging.getLogger(__name__)
 
-MAX_LOGGED_LENGTH = 200
 RETRY_AFTER_SECONDS = "60"
 INVALID_VALUES_MESSAGE = "Os dados enviados contêm valores inválidos."
+TRANSLATED_DETAILS: dict[str, str] = {
+    "Not Found": "Recurso não encontrado.",
+    "Method Not Allowed": "Método não permitido.",
+}
 
 HTTP_STATUS_BY_ERROR: dict[type[Exception], int] = {
     DomainError: status.HTTP_400_BAD_REQUEST,
-    NotIntentDonorError: status.HTTP_403_FORBIDDEN,
     NotIntentManagerError: status.HTTP_403_FORBIDDEN,
-    NotIntentParticipantError: status.HTTP_403_FORBIDDEN,
     NotInstitutionManagerError: status.HTTP_403_FORBIDDEN,
     NotNeedManagerError: status.HTTP_403_FORBIDDEN,
     UserAlreadyExistsError: status.HTTP_409_CONFLICT,
@@ -74,7 +74,6 @@ HTTP_STATUS_BY_ERROR: dict[type[Exception], int] = {
     NeedNotOpenForIntentError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     CnpjNotFoundError: status.HTTP_404_NOT_FOUND,
     CepNotFoundError: status.HTTP_404_NOT_FOUND,
-    RouteNotFoundError: status.HTTP_404_NOT_FOUND,
     NotificationNotFoundError: status.HTTP_404_NOT_FOUND,
     InstitutionNotFoundError: status.HTTP_404_NOT_FOUND,
     NeedNotFoundError: status.HTTP_404_NOT_FOUND,
@@ -88,18 +87,6 @@ def status_for(error: Exception) -> int:
         if error_type in HTTP_STATUS_BY_ERROR:
             return HTTP_STATUS_BY_ERROR[error_type]
     return status.HTTP_500_INTERNAL_SERVER_ERROR
-
-
-def one_line(text: str) -> str:
-    # repr keeps one line, so a forged newline cannot fake a log entry.
-    return repr(text[:MAX_LOGGED_LENGTH])
-
-
-def describe_cause(error: Exception) -> str:
-    cause = error.__cause__
-    if cause is None:
-        cause = error
-    return f"{type(cause).__name__} {one_line(str(cause))}"
 
 
 def log_external_failure(error: ExternalServiceError) -> None:
@@ -138,8 +125,16 @@ async def respond_to_invalid_request(
         )
 
 
+async def translate_default_detail(request: Request, error: StarletteHTTPException) -> Response:
+    detail = TRANSLATED_DETAILS.get(error.detail) if isinstance(error.detail, str) else None
+    if detail is not None:
+        error = StarletteHTTPException(error.status_code, detail, error.headers)
+    return await http_exception_handler(request, error)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     for error_type in HTTP_STATUS_BY_ERROR:
         app.add_exception_handler(error_type, respond_with_error)
     app.add_exception_handler(GoogleLoginError, redirect_to_login_with_error)
     app.add_exception_handler(RequestValidationError, respond_to_invalid_request)
+    app.add_exception_handler(StarletteHTTPException, translate_default_detail)

@@ -8,7 +8,6 @@ from src.domain.exceptions import (
     IntentNotFoundError,
     NeedNotFoundError,
     NeedNotOpenForIntentError,
-    NotIntentDonorError,
     NotIntentManagerError,
 )
 from src.models.donation_intent import DonationIntent
@@ -78,34 +77,26 @@ class IntentService:
         return self._repository.list_by_institution(institution_id, status)
 
     def contact(self, manager: Manager, intent_id: int) -> DonationIntent:
-        intent = self._find_intent(intent_id)
-        self._check_institution_owner(manager, intent.need.institution)
+        intent = self._find_intent(manager, intent_id)
         return self._transition(intent, Role.MANAGER, state_of(intent).start_contact)
 
     def schedule(self, manager: Manager, intent_id: int, delivery_date: datetime) -> DonationIntent:
-        intent = self._find_intent(intent_id)
-        self._check_institution_owner(manager, intent.need.institution)
+        intent = self._find_intent(manager, intent_id)
         state = state_of(intent)
         return self._transition(
             intent, Role.MANAGER, lambda actor: state.schedule_delivery(actor, delivery_date)
         )
 
     def deliver(self, donor: Donor, intent_id: int) -> DonationIntent:
-        intent = self._find_intent(intent_id)
-        self._check_donor(donor, intent)
+        intent = self._find_intent(donor, intent_id)
         return self._transition(intent, Role.DONOR, state_of(intent).mark_delivered)
 
     def receive(self, manager: Manager, intent_id: int) -> DonationIntent:
-        intent = self._find_intent(intent_id)
-        self._check_institution_owner(manager, intent.need.institution)
+        intent = self._find_intent(manager, intent_id)
         return self._transition(intent, Role.MANAGER, state_of(intent).confirm_receipt)
 
     def cancel(self, actor: User, intent_id: int) -> DonationIntent:
-        intent = self._find_intent(intent_id)
-        if isinstance(actor, Donor):
-            self._check_donor(actor, intent)
-        else:
-            self._check_institution_owner(actor, intent.need.institution)
+        intent = self._find_intent(actor, intent_id)
         return self._transition(intent, actor.role, state_of(intent).cancel)
 
     def _transition(
@@ -142,15 +133,20 @@ class IntentService:
             raise InstitutionNotFoundError()
         return institution
 
-    def _find_intent(self, intent_id: int) -> DonationIntent:
-        intent = self._repository.find_for_update(intent_id)
-        if intent is None:
+    def _find_intent(self, actor: User, intent_id: int) -> DonationIntent:
+        # a stranger gets the answer of a missing id and never locks the row
+        self._for_participant(actor, self._repository.find_by_id(intent_id))
+        return self._for_participant(actor, self._repository.find_for_update(intent_id))
+
+    def _for_participant(self, actor: User, intent: DonationIntent | None) -> DonationIntent:
+        if intent is None or not self._takes_part(actor, intent):
             raise IntentNotFoundError()
         return intent
 
-    def _check_donor(self, donor: Donor, intent: DonationIntent) -> None:
-        if intent.donor_id != donor.id:
-            raise NotIntentDonorError()
+    def _takes_part(self, actor: User, intent: DonationIntent) -> bool:
+        if isinstance(actor, Donor):
+            return intent.donor_id == actor.id
+        return intent.need.institution.manager_id == actor.id
 
     def _check_institution_owner(self, manager: Manager, institution: Institution) -> None:
         if institution.manager_id != manager.id:

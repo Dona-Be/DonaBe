@@ -10,9 +10,11 @@ import { SecondaryButton } from "../components/Button";
 import { CancelIntentDialog } from "../components/CancelIntentDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
+import { isConflict } from "../errors";
 import { formatDate, formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
+import { useStatusFocus } from "../hooks/useStatusFocus";
 import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
 
 function optionalDate(isoDate: string | null, format = formatDate): string | null {
@@ -58,13 +60,23 @@ function Timeline({ intent }: Readonly<{ intent: DonationIntent }>) {
 }
 
 export function MyDonations() {
-  const { intents, loading, loadError, replace } = useIntents(listMyIntents);
+  const { intents, loading, loadError, replace, reload } = useIntents(listMyIntents);
   const [cancelling, setCancelling] = useState<DonationIntent | null>(null);
   const action = useAction();
+  const { statusId, focusStatus } = useStatusFocus();
 
   function done(updated: DonationIntent) {
     action.setErrorMessage(null);
     replace(updated);
+  }
+
+  async function deliver(id: number) {
+    try {
+      replace(await deliverIntent(id));
+    } catch (error) {
+      if (isConflict(error)) reload();
+      throw error;
+    }
   }
 
   if (loading) return <output className="block">Carregando doações…</output>;
@@ -87,7 +99,9 @@ export function MyDonations() {
               <div>
                 <h2 className="text-xl font-bold">{institutionName(intent)}</h2>
                 <p className="text-slate-600">Necessidade: {intent.need_title}</p>
-                <p>Status: {intentStatusLabels[intent.status]}</p>
+                <p id={statusId(intent.id)} tabIndex={-1}>
+                  Status: {intentStatusLabels[intent.status]}
+                </p>
                 {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
               </div>
               <Timeline intent={intent} />
@@ -102,7 +116,7 @@ export function MyDonations() {
                 {intent.status === "delivery_scheduled" && (
                   <SecondaryButton
                     disabled={action.pending}
-                    onClick={() => action.run(async () => replace(await deliverIntent(intent.id)))}
+                    onClick={() => action.run(async () => deliver(intent.id))}
                   >
                     Marcar como entregue
                   </SecondaryButton>
@@ -126,6 +140,7 @@ export function MyDonations() {
           onDone={(updated) => {
             done(updated);
             setCancelling(null);
+            focusStatus(updated.id);
           }}
           onClose={() => setCancelling(null)}
         />

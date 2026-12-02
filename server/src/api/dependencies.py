@@ -6,10 +6,11 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from src.auth.google import GoogleClient, google_client
+from src.connectors.address_fallback import FallbackAddressLookup
 from src.connectors.addresses import AddressLookup, BrasilApiAddressLookup
+from src.connectors.awesomeapi import AwesomeApiAddressLookup
 from src.connectors.companies import CnpjaCompanyLookup, CompanyLookup
 from src.connectors.json_api import http_client
-from src.connectors.routing import OsrmRoutePlanner, RoutePlanner
 from src.core.database import engine
 from src.repositories.institutions import InstitutionRepository, SqlAlchemyInstitutionRepository
 from src.repositories.intents import IntentRepository, SqlAlchemyIntentRepository
@@ -70,11 +71,7 @@ def get_company_lookup(client: HttpClientDep) -> CompanyLookup:
 
 
 def get_address_lookup(client: HttpClientDep) -> AddressLookup:
-    return BrasilApiAddressLookup(client)
-
-
-def get_route_planner(client: HttpClientDep) -> RoutePlanner:
-    return OsrmRoutePlanner(client)
+    return FallbackAddressLookup(AwesomeApiAddressLookup(client), BrasilApiAddressLookup(client))
 
 
 def get_cnpj_service(
@@ -88,9 +85,8 @@ CnpjServiceDep = Annotated[CnpjService, Depends(get_cnpj_service)]
 
 def get_location_service(
     addresses: Annotated[AddressLookup, Depends(get_address_lookup)],
-    routes: Annotated[RoutePlanner, Depends(get_route_planner)],
 ) -> LocationService:
-    return LocationService(addresses, routes)
+    return LocationService(addresses)
 
 
 LocationServiceDep = Annotated[LocationService, Depends(get_location_service)]

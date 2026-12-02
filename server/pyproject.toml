@@ -38,3 +38,6 @@ filterwarnings = ["error"]
 source = ["src"]
 branch = true
 relative_files = true
+
+[tool.coverage.report]
+fail_under = 90

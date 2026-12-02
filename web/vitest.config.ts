@@ -17,6 +17,7 @@ export default mergeConfig(
         exclude: ["src/main.tsx", "src/types/**"],
         reporter: ["text", ["lcov", { projectRoot: ".." }]],
         reportsDirectory: "coverage",
+        thresholds: { lines: 90 },
       },
     },
   }),
