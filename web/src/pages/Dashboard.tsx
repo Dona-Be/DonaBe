@@ -12,11 +12,11 @@ import { useIntents } from "../hooks/useIntents";
 import { routes } from "../routes";
 import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
 
-function StatCard({ label, value }: Readonly<{ label: string; value: number }>) {
+function Stat({ label, value }: Readonly<{ label: string; value: number }>) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
+    <div className="flex flex-col justify-between gap-2 px-3 py-1 first:pl-0 last:pr-0 sm:px-6">
       <dt className="text-sm font-medium text-slate-600">{label}</dt>
-      <dd className="mt-2 text-3xl font-extrabold text-sky-900">{value}</dd>
+      <dd className="text-3xl font-extrabold text-sky-900">{value}</dd>
     </div>
   );
 }
@@ -24,16 +24,13 @@ function StatCard({ label, value }: Readonly<{ label: string; value: number }>) 
 function WelcomePanel({ name, isDonor }: Readonly<{ name: string; isDonor: boolean }>) {
   return (
     <section className="rounded-2xl bg-sky-900 p-6 text-white sm:p-8">
-      <p className="text-sm font-semibold uppercase tracking-wide text-sky-200">
-        {isDonor ? "Painel do doador" : "Painel da instituição"}
-      </p>
-      <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">Olá, {name}</h1>
-      <p className="mt-3 max-w-xl text-sky-100">
+      <h1 className="text-3xl font-extrabold wrap-anywhere sm:text-4xl">Olá, {name}</h1>
+      <p className="mt-3 max-w-xl text-pretty text-sky-100">
         {isDonor
-          ? "Acompanhe suas doações e encontre uma instituição que precisa da sua ajuda."
-          : "Acompanhe os interesses de doação e mantenha suas instituições em movimento."}
+          ? "Acompanhe suas doações por aqui."
+          : "Acompanhe os interesses de doação por aqui."}
       </p>
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
         <Link
           to={isDonor ? routes.search : routes.newInstitution}
           className="inline-flex min-h-12 items-center justify-center rounded-full bg-sky-300 px-6 font-bold text-sky-950 hover:bg-sky-200"
@@ -66,13 +63,10 @@ function Summary({ isDonor, loading, total, active, completed }: Readonly<Summar
       {loading ? (
         <output className="block text-slate-600">Carregando seu resumo…</output>
       ) : (
-        <dl className="grid gap-3 sm:grid-cols-3">
-          <StatCard
-            label={isDonor ? "Doações registradas" : "Interesses recebidos"}
-            value={total}
-          />
-          <StatCard label={isDonor ? "Em andamento" : "Aguardando contato"} value={active} />
-          <StatCard
+        <dl className="grid grid-cols-3 divide-x divide-slate-300 border-b border-slate-200 pb-4">
+          <Stat label={isDonor ? "Doações registradas" : "Interesses recebidos"} value={total} />
+          <Stat label={isDonor ? "Em andamento" : "Aguardando contato"} value={active} />
+          <Stat
             label={isDonor ? "Entregues ou recebidas" : "Doações recebidas"}
             value={completed}
           />

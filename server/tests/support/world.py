@@ -8,13 +8,14 @@ from sqlalchemy import text
 
 from src.api.dependencies import get_google_client, get_http_client
 from src.api.frontend_paths import LOGIN_PATH
-from src.api.rate_limits import CEP_LOOKUPS_PER_ACCOUNT, CNPJ_LOOKUPS_PER_ACCOUNT
+from src.api.rate_limits import ALL_LIMITERS
 from src.auth.google import GoogleClient
 from src.core.config import settings
 from src.core.database import engine
 from src.main import app
 from src.models import Base
 from tests.support import companies, places
+from tests.support.contacts import PHONE, registration
 from tests.support.external import FakeExternalApis
 from tests.support.google import FakeGoogle
 from tests.support.reads import Reads
@@ -27,7 +28,7 @@ def email_of(name: str) -> str:
 
 
 def signup(
-    cep: str, causes: Sequence[str] = ("animals", "health"), phone: str | None = None
+    cep: str, causes: Sequence[str] = ("animals", "health"), phone: str = PHONE
 ) -> dict[str, object]:
     return {"postal_code": cep, "preferred_causes": list(causes), "phone": phone}
 
@@ -68,7 +69,7 @@ class World(Reads):
         name: str,
         cep: str = "01310-200",
         causes: Sequence[str] = ("animals", "health"),
-        phone: str | None = None,
+        phone: str = PHONE,
         *,
         email: str | None = None,
     ) -> TestClient:
@@ -79,12 +80,12 @@ class World(Reads):
 
     def manager(self, name: str, *, email: str | None = None) -> TestClient:
         client = self.pending(name, email=email)
-        response = client.post("/api/profiles/manager")
+        response = client.post("/api/profiles/manager", json={"phone": PHONE})
         assert response.status_code == 201, response.text
         return client
 
     def institution(self, manager: TestClient, cnpj: str, **details: Any) -> dict[str, Any]:
-        response = manager.post("/api/institutions", json={"cnpj": cnpj, **details})
+        response = manager.post("/api/institutions", json=registration(cnpj, **details))
         assert response.status_code == 201, response.text
         return response.json()
 
@@ -127,8 +128,8 @@ def empty_world() -> None:
     tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
     with engine.begin() as connection:
         connection.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
-    CEP_LOOKUPS_PER_ACCOUNT.reset()
-    CNPJ_LOOKUPS_PER_ACCOUNT.reset()
+    for limiter in ALL_LIMITERS:
+        limiter.reset()
 
 
 @contextmanager

@@ -58,6 +58,7 @@ export const INSTITUTION: Institution = {
   website: "https://exemplo.org",
   instagram: "https://instagram.com/exemplo",
   facebook: "https://facebook.com/exemplo",
+  twitter: null,
 };
 
 const ME = "GET /api/profiles/me";

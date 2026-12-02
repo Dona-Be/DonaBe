@@ -1,3 +1,6 @@
+export const EMAIL_PATTERN = String.raw`[^@\s]+@[^@\s]+\.[^@\s]+`;
+export const EMAIL_TITLE = "Um e-mail como nome@exemplo.org";
+
 export interface Phone {
   areaCode: string;
   number: string;
@@ -23,6 +26,14 @@ function formatPhoneNumber(digits: string): string {
 
 export function formatPostalCode(text: string): string {
   return onlyDigits(text).replace(/^(\d{5})(\d{3})$/, "$1-$2");
+}
+
+const CNPJ_PARTS = /^(.{2})(.{3})(.{3})(.{4})(.{2})$/;
+
+export function formatCnpj(text: string): string {
+  const characters = text.replace(/[^A-Za-z\d]/g, "").toUpperCase();
+  if (!CNPJ_PARTS.test(characters)) return text;
+  return characters.replace(CNPJ_PARTS, "$1.$2.$3/$4-$5");
 }
 
 export function formatAddress(address: Address): string {

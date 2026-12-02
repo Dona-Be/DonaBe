@@ -13,6 +13,7 @@ import { InstitutionNeeds } from "./pages/InstitutionNeeds";
 import { InstitutionSearch } from "./pages/InstitutionSearch";
 import { MyDonations } from "./pages/MyDonations";
 import { ReceivedIntents } from "./pages/ReceivedIntents";
+import { SignUp } from "./pages/SignUp";
 import { routes } from "./routes";
 
 export function App() {
@@ -41,6 +42,7 @@ export function App() {
       </Route>
       <Route element={<GuestRoute />}>
         <Route path={routes.login} element={<Login />} />
+        <Route path={routes.signUp} element={<SignUp />} />
       </Route>
       <Route path="*" element={<Navigate to={routes.dashboard} replace />} />
     </Routes>

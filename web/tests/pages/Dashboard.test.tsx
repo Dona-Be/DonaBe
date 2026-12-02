@@ -18,7 +18,7 @@ interface Row {
   label: string;
   session: Routes;
   routes: Routes;
-  panel: string;
+  subtitle: string;
   summary: [string, string][];
   menu: string[];
 }
@@ -29,13 +29,13 @@ const rows: Row[] = [
     session: asDonor(),
     // oldest first, so the page has to sort them
     routes: { "GET /api/intents/me": { status: 200, body: [...INTENTS].reverse() } },
-    panel: "Painel do doador",
+    subtitle: "Acompanhe suas doações por aqui.",
     summary: [
       ["Doações registradas", "4"],
       ["Em andamento", "1"],
       ["Entregues ou recebidas", "2"],
     ],
-    menu: ["Início", "Meu perfil", "Buscar instituições", "Minhas doações", "Sair"],
+    menu: ["Início", "Meu perfil", "Buscar instituições", "Minhas doações"],
   },
   {
     label: "manager",
@@ -45,20 +45,21 @@ const rows: Row[] = [
       "GET /api/institutions/1/intents": { status: 200, body: INTENTS.slice(0, 2) },
       "GET /api/institutions/2/intents": { status: 200, body: INTENTS.slice(2) },
     },
-    panel: "Painel da instituição",
+    subtitle: "Acompanhe os interesses de doação por aqui.",
     summary: [
       ["Interesses recebidos", "4"],
       ["Aguardando contato", "1"],
       ["Doações recebidas", "1"],
     ],
-    menu: ["Início", "Meu perfil", "Minhas instituições", "Interesses recebidos", "Sair"],
+    menu: ["Início", "Meu perfil", "Minhas instituições", "Interesses recebidos"],
   },
 ];
 
 it.each(rows)("summarizes the intents of each role ($label)", async (row) => {
   renderApp("/", row.session, row.routes);
 
-  expect(await screen.findByText(row.panel)).toBeTruthy();
+  expect(await screen.findByText(row.subtitle)).toBeTruthy();
+  expect(screen.queryByText(/Painel/)).toBeNull();
   const summary = within(await screen.findByRole("region", { name: "Resumo das doações" }));
   for (const [label, value] of row.summary) {
     expect((await summary.findByText(label)).nextElementSibling?.textContent).toBe(value);
@@ -72,6 +73,8 @@ it.each(rows)("summarizes the intents of each role ($label)", async (row) => {
   ]);
   const links = screen.getByRole("navigation").querySelectorAll("a, button");
   expect(Array.from(links, (link) => link.textContent)).toEqual(row.menu);
+  const actions = within(screen.getByRole("banner")).getAllByRole("button");
+  expect(actions.map((action) => action.textContent)).toEqual(["Notificações", "Sair"]);
 });
 
 it("shows the load error instead of an empty summary", async () => {

@@ -9,9 +9,8 @@ from sqlalchemy import func, select
 from src.api.frontend_paths import LOGIN_FAILED_PATH, LOGIN_PATH
 from src.core.config import settings
 from src.models.user import User
-from tests.support.world import World, cookies_set_by, email_of, signup
+from tests.support.world import CALLBACK, PHONE, World, cookies_set_by, email_of, signup
 
-CALLBACK = "/api/auth/callback/google"
 LOGGED_OUT = [401, {"detail": "Você precisa entrar para continuar."}]
 ANA = {"email": "ana@exemplo.com", "name": "Ana", "picture_url": None}
 ANA_PENDING = {**ANA, **dict.fromkeys(["phone", "role", "postal_code", "preferred_causes"])}
@@ -97,8 +96,9 @@ def test_new_user_waits_for_a_role_after_the_callback(
 
 
 def test_choosing_manager_starts_the_session(world: World, ana_phone: TestClient) -> None:
-    response = ana_phone.post("/api/profiles/manager")
-    assert [response.status_code, response.json()] == [201, {**ANA_PENDING, "role": "manager"}]
+    response = ana_phone.post("/api/profiles/manager", json={"phone": PHONE})
+    manager = {**ANA_PENDING, "phone": PHONE, "role": "manager"}
+    assert [response.status_code, response.json()] == [201, manager]
     cookies = cookies_set_by(response)
     assert "HttpOnly" in cookies["access_token"]
     assert "Max-Age=0" in cookies["pending_signup"]

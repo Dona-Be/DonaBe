@@ -8,7 +8,7 @@ from sqlalchemy import select
 from src.models.institution import Institution
 from tests.support.companies import AACD_PREVIEW, AACD_REGISTERED
 from tests.support.external import DOWN, LIMITED, outcome
-from tests.support.world import World, reason
+from tests.support.world import World, reason, registration
 
 LOOKUP, INSTITUTIONS, ME = "/api/institutions/lookup", "/api/institutions", "/api/institutions/me"
 AACD, LAR, NO_CEP, UNSEEN = "60979457000111", "11222333000181", "66777888000181", "77888999000181"
@@ -56,7 +56,7 @@ def test_lookup_previews_and_registration_saves_the_official_data(
     assert preview == [200, AACD_PREVIEW, Counter([("cnpja", AACD)])]
     assert ana.get(ME).json() == []
     with world.apis.counting() as asked:
-        response = ana.post(INSTITUTIONS, json={"cnpj": AACD})
+        response = ana.post(INSTITUTIONS, json=registration(AACD))
     story.aacd = response.json()
     saved = Counter([("cnpja", AACD), ("awesomeapi", "04027000")])
     assert outcome(response, asked) == [201, {**AACD_REGISTERED, "id": 1}, saved]
@@ -76,7 +76,7 @@ def test_cnpj_refused_by_the_registry_or_the_external_service(
         if route == "lookup":
             response = ana.get(LOOKUP, params={"cnpj": cnpj})
         else:
-            response = ana.post(INSTITUTIONS, json={"cnpj": cnpj})
+            response = ana.post(INSTITUTIONS, json=registration(cnpj))
     assert outcome(response, asked) == [status, {"detail": detail}, Counter([("cnpja", cnpj)])]
     assert response.headers.get("retry-after") == ("60" if status == 503 else None)
     assert world.count(Institution) == before
@@ -111,9 +111,9 @@ def test_incomplete_official_address_must_be_completed(world: World, ana: Client
         preview = ana.get(LOOKUP, params={"cnpj": NO_CEP})
     blank = [preview.json()[key] for key in ("postal_code", "trade_name", "complement")]
     assert [preview.status_code, blank, looked] == [200, [None] * 3, only_cnpja]
-    refused = world.apis.outcome_of(lambda: ana.post(INSTITUTIONS, json={"cnpj": NO_CEP}))
+    refused = world.apis.outcome_of(lambda: ana.post(INSTITUTIONS, json=registration(NO_CEP)))
     assert refused == [422, {"detail": NO_ADDRESS}, only_cnpja]
-    response = ana.post(INSTITUTIONS, json={"cnpj": NO_CEP, "postal_code": "01310-200"})
+    response = ana.post(INSTITUTIONS, json=registration(NO_CEP, postal_code="01310-200"))
     assert [response.status_code, response.json()["postal_code"]] == [201, "01310200"]
 
 
@@ -129,7 +129,7 @@ def test_legal_nature_decides_the_type(ana: Client, row: tuple[str, ...]) -> Non
 def test_invalid_details_register_nothing(world: World, ana: Client, row: tuple[str, ...]) -> None:
     field, value, kind, message = row
     with world.apis.counting() as asked:
-        response = ana.post(INSTITUTIONS, json={"cnpj": UNSEEN, field: value})
+        response = ana.post(INSTITUTIONS, json=registration(UNSEEN, **{field: value}))
     expected = [422, [kind, ["body", field]], Counter()]
     assert [response.status_code, reason(response), asked] == expected
     assert message in response.json()["detail"][0]["msg"]
@@ -139,7 +139,7 @@ def test_invalid_details_register_nothing(world: World, ana: Client, row: tuple[
 def test_invalid_phone_or_cep_is_refused_before_the_cnpj_lookup(world: World, ana: Client) -> None:
     for field, value, detail in FORMATS:
         with world.apis.counting() as asked:
-            response = ana.post(INSTITUTIONS, json={"cnpj": UNSEEN, field: value})
+            response = ana.post(INSTITUTIONS, json=registration(UNSEEN, **{field: value}))
         assert outcome(response, asked) == [422, {"detail": detail}, Counter()]
     assert world.scalar(select(Institution.id).where(Institution.cnpj == UNSEEN)) is None
 

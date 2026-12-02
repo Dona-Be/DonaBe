@@ -50,7 +50,7 @@ export function WhatsAppContactButton({
 
   const hint = errorMessage ?? (contact && noPhoneHint);
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-col gap-1">
       <button
         type="button"
         disabled

@@ -1,61 +1,66 @@
 import { useState } from "react";
 import { getIntentContact } from "../api/contacts";
-import {
-  deliverIntent,
-  listMyIntents,
-  type DonationIntent,
-  type DonationIntentStatus,
-} from "../api/intents";
+import { deliverIntent, listMyIntents, type DonationIntent } from "../api/intents";
+import { ActionRow } from "../components/ActionRow";
 import { SecondaryButton } from "../components/Button";
 import { CancelIntentDialog } from "../components/CancelIntentDialog";
+import { DonationSteps } from "../components/DonationSteps";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { WhatsAppContactButton } from "../components/WhatsAppContactButton";
 import { isConflict } from "../errors";
-import { formatDate, formatDateTime } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useIntents } from "../hooks/useIntents";
 import { useStatusFocus } from "../hooks/useStatusFocus";
-import { activeStatuses, institutionName, intentStatusLabels } from "./intentLabels";
+import { activeStatuses, institutionName } from "./intentLabels";
 
-function optionalDate(isoDate: string | null, format = formatDate): string | null {
-  return isoDate && format(isoDate);
+interface DonationCardProps {
+  intent: DonationIntent;
+  statusId: string;
+  pending: boolean;
+  onDeliver: () => void;
+  onCancel: () => void;
 }
 
-function steps(intent: DonationIntent): [DonationIntentStatus, string | null][] {
-  return [
-    ["registered", formatDate(intent.created_at)],
-    ["in_contact", optionalDate(intent.contacted_at)],
-    ["delivery_scheduled", optionalDate(intent.scheduled_for, formatDateTime)],
-    ["delivered", optionalDate(intent.delivered_at)],
-    ["received", optionalDate(intent.received_at)],
-    ["cancelled", optionalDate(intent.cancelled_at)],
-  ];
-}
-
-function Timeline({ intent }: Readonly<{ intent: DonationIntent }>) {
-  const cancelled = intent.status === "cancelled";
-  // A cancelled donation keeps only the steps it reached.
-  const shown = steps(intent).filter(([status, date]) =>
-    cancelled ? date !== null : status !== "cancelled",
-  );
-
+function DonationCard({
+  intent,
+  statusId,
+  pending,
+  onDeliver,
+  onCancel,
+}: Readonly<DonationCardProps>) {
   return (
-    <ol aria-label="Linha do tempo" className="flex flex-wrap items-start gap-2">
-      {shown.map(([status, date]) => (
-        <li
-          key={status}
-          aria-current={status === intent.status ? "step" : undefined}
-          className={
-            date
-              ? "rounded-lg bg-sky-100 px-3 py-1 text-sm font-bold text-sky-950"
-              : "rounded-lg border border-slate-300 px-3 py-1 text-sm text-slate-500"
-          }
-        >
-          {intentStatusLabels[status]}
-          {date && <span className="block text-xs font-normal">{date}</span>}
-        </li>
-      ))}
-    </ol>
+    <li
+      aria-label={`Doação para ${institutionName(intent)}`}
+      className="space-y-5 rounded-xl border border-slate-200 p-4 sm:p-5"
+    >
+      <ActionRow
+        actions={
+          intent.status !== "cancelled" && (
+            <>
+              <WhatsAppContactButton
+                label="Contatar instituição"
+                noPhoneHint="A instituição não cadastrou telefone."
+                load={() => getIntentContact(intent.id)}
+              />
+              {intent.status === "delivery_scheduled" && (
+                <SecondaryButton disabled={pending} onClick={onDeliver}>
+                  Marcar como entregue
+                </SecondaryButton>
+              )}
+              {activeStatuses.includes(intent.status) && (
+                <SecondaryButton disabled={pending} onClick={onCancel}>
+                  Cancelar
+                </SecondaryButton>
+              )}
+            </>
+          )
+        }
+      >
+        <h2 className="text-xl font-bold">{institutionName(intent)}</h2>
+        <p className="text-slate-600">Necessidade: {intent.need_title}</p>
+      </ActionRow>
+      <DonationSteps intent={intent} statusId={statusId} />
+    </li>
   );
 }
 
@@ -91,43 +96,14 @@ export function MyDonations() {
       ) : (
         <ul aria-label="Minhas doações" className="space-y-4">
           {intents.map((intent) => (
-            <li
+            <DonationCard
               key={intent.id}
-              aria-label={`Doação para ${institutionName(intent)}`}
-              className="space-y-4 rounded-xl border border-slate-200 p-5"
-            >
-              <div>
-                <h2 className="text-xl font-bold">{institutionName(intent)}</h2>
-                <p className="text-slate-600">Necessidade: {intent.need_title}</p>
-                <p id={statusId(intent.id)} tabIndex={-1}>
-                  Status: {intentStatusLabels[intent.status]}
-                </p>
-                {intent.message && <p className="mt-2 whitespace-pre-line">{intent.message}</p>}
-              </div>
-              <Timeline intent={intent} />
-              <div className="flex flex-wrap gap-3 empty:hidden">
-                {intent.status !== "cancelled" && (
-                  <WhatsAppContactButton
-                    label="Falar com a instituição"
-                    noPhoneHint="A instituição não cadastrou telefone."
-                    load={() => getIntentContact(intent.id)}
-                  />
-                )}
-                {intent.status === "delivery_scheduled" && (
-                  <SecondaryButton
-                    disabled={action.pending}
-                    onClick={() => action.run(async () => deliver(intent.id))}
-                  >
-                    Marcar como entregue
-                  </SecondaryButton>
-                )}
-                {activeStatuses.includes(intent.status) && (
-                  <SecondaryButton disabled={action.pending} onClick={() => setCancelling(intent)}>
-                    Cancelar
-                  </SecondaryButton>
-                )}
-              </div>
-            </li>
+              intent={intent}
+              statusId={statusId(intent.id)}
+              pending={action.pending}
+              onDeliver={() => action.run(async () => deliver(intent.id))}
+              onCancel={() => setCancelling(intent)}
+            />
           ))}
         </ul>
       )}

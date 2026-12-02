@@ -13,7 +13,16 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { CausesField, PhoneField } from "../components/ProfileFields";
 import { Section } from "../components/Section";
 import { TextField } from "../components/TextField";
-import { formatAddress, formatPostalCode, joinPhone, splitPhone, type Phone } from "../format";
+import {
+  EMAIL_PATTERN,
+  EMAIL_TITLE,
+  formatAddress,
+  formatCnpj,
+  formatPostalCode,
+  joinPhone,
+  splitPhone,
+  type Phone,
+} from "../format";
 import { useAction } from "../hooks/useAction";
 import { routes } from "../routes";
 import { institutionTypeLabels, institutionVerdictLabels } from "./institutionLabels";
@@ -24,7 +33,6 @@ type ValueChange = <Field extends keyof InstitutionFormValues>(
   value: InstitutionFormValues[Field],
 ) => void;
 
-const EMAIL_PATTERN = String.raw`[^@\s]+@[^@\s]+\.[^@\s]+`;
 const LINK_PATTERN = String.raw`https?://\S+`;
 const LINK_TITLE = "Comece com http:// ou https://";
 
@@ -38,6 +46,7 @@ function emptyFormValues(): InstitutionFormValues {
     website: "",
     instagram: "",
     facebook: "",
+    twitter: "",
     street: "",
     number: "",
     complement: "",
@@ -80,6 +89,7 @@ function initialValues(
     website: stringValue(institution.website),
     instagram: stringValue(institution.instagram),
     facebook: stringValue(institution.facebook),
+    twitter: stringValue(institution.twitter),
   };
 }
 
@@ -102,14 +112,14 @@ function InstitutionSummary({
         </div>
         <div>
           <dt className="text-sm text-slate-600">CNPJ</dt>
-          <dd className="font-semibold">{institution.cnpj}</dd>
+          <dd className="font-semibold">{formatCnpj(institution.cnpj)}</dd>
         </div>
         <div>
           <dt className="text-sm text-slate-600">Tipo</dt>
           <dd className="font-semibold">{institutionTypeLabels[institution.type]}</dd>
         </div>
         <div>
-          <dt className="text-sm text-slate-600">Veredito</dt>
+          <dt className="text-sm text-slate-600">Classificação</dt>
           <dd className="font-semibold">{institutionVerdictLabels[institution.verdict]}</dd>
         </div>
         {withAddress && (
@@ -155,13 +165,13 @@ function LookupStep({
       <form onSubmit={onLookup} className="mt-6 space-y-4">
         <TextField
           label="CNPJ"
-          hint="Digite os 14 números do CNPJ."
-          inputMode="numeric"
+          autoCapitalize="characters"
           autoComplete="off"
-          maxLength={18}
+          maxLength={32}
           readOnly={pending}
           value={cnpj}
           onChange={(event) => onCnpjChange(event.target.value)}
+          onBlur={() => onCnpjChange(formatCnpj(cnpj))}
         />
         {errorMessage && <ErrorMessage message={errorMessage} />}
         <div className="flex justify-end">
@@ -222,17 +232,14 @@ function DetailsStep({
             </label>
             <textarea
               id="institution-description"
-              aria-describedby="institution-description-hint"
               required
               maxLength={2000}
               rows={5}
+              placeholder="Conte um pouco sobre o trabalho realizado."
               value={values.description}
               onChange={(event) => onValueChange("description", event.target.value)}
               className="w-full rounded-lg border border-slate-500 p-4 focus:border-sky-700 focus:outline-1 focus:outline-sky-700"
             />
-            <p id="institution-description-hint" className="mt-2 text-slate-600">
-              Conte um pouco sobre o trabalho realizado.
-            </p>
           </div>
           <div className="sm:col-span-2">
             <CausesField
@@ -244,17 +251,16 @@ function DetailsStep({
         </Section>
         <Section title="Contatos">
           <PhoneField
-            hint="Só os números. Pode ser WhatsApp."
+            hint="Pode ser WhatsApp."
             value={values.phone}
             onChange={(phone) => onValueChange("phone", phone)}
           />
           <TextField
             label="E-mail de contato"
-            optional
             type="email"
             maxLength={200}
             pattern={EMAIL_PATTERN}
-            title="Um e-mail como nome@exemplo.org"
+            title={EMAIL_TITLE}
             autoComplete="email"
             value={values.contact_email}
             onChange={(event) => onValueChange("contact_email", event.target.value)}
@@ -291,6 +297,17 @@ function DetailsStep({
             placeholder="https://facebook.com/"
             value={values.facebook}
             onChange={(event) => onValueChange("facebook", event.target.value)}
+          />
+          <TextField
+            label="X (Twitter)"
+            optional
+            type="url"
+            maxLength={200}
+            pattern={LINK_PATTERN}
+            title={LINK_TITLE}
+            placeholder="https://x.com/"
+            value={values.twitter}
+            onChange={(event) => onValueChange("twitter", event.target.value)}
           />
         </Section>
         <Section title="Endereço">
@@ -482,7 +499,8 @@ export function InstitutionForm({ existing }: Readonly<{ existing?: Institution 
 
   function changeCnpj(value: string) {
     setCnpj(value);
-    setPreview(null);
+    // A reformatted CNPJ is the same one, so its preview stays
+    if (formatCnpj(value) !== formatCnpj(cnpj)) setPreview(null);
   }
 
   function goToStep(next: "lookup" | "details") {

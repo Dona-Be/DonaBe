@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { formatDistance, formatRelativeTime, joinPhone } from "../../src/format";
+import { formatCnpj, formatDistance, formatRelativeTime, joinPhone } from "../../src/format";
 
 it.each([
   {
@@ -60,4 +60,18 @@ it.each([
   },
 ])("says the hour and day edges by the clock ($label)", ({ date, now, text }) => {
   expect(formatRelativeTime(date.toISOString(), now)).toBe(text);
+});
+
+it.each([
+  { label: "digits", text: "60979457000111", shown: "60.979.457/0001-11" },
+  { label: "alphanumeric", text: "12ABC34501DE35", shown: "12.ABC.345/01DE-35" },
+  {
+    label: "lower case with punctuation",
+    text: " 12.abc 345/01de-35",
+    shown: "12.ABC.345/01DE-35",
+  },
+  { label: "13 characters", text: "6097945700011", shown: "6097945700011" },
+  { label: "15 characters", text: "60.979.457/0001-112", shown: "60.979.457/0001-112" },
+])("formats a CNPJ only when it has 14 characters ($label)", ({ text, shown }) => {
+  expect(formatCnpj(text)).toBe(shown);
 });

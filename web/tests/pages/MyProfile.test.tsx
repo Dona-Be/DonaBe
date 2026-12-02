@@ -25,8 +25,10 @@ it("a donor edits the profile", async () => {
   expect(document.querySelector("img")?.getAttribute("src")).toBe(MARIA.picture_url);
   expect(field("Nome completo").value).toBe("Maria Silva");
   expect(field("DDD").value).toBe("11");
-  expect(field("Telefone (opcional)").value).toBe("99999-0000");
+  expect(field("Telefone").value).toBe("99999-0000");
+  expect(field("Telefone").getAttribute("aria-describedby")).toBeNull();
   expect(field("CEP").value).toBe("01310-200");
+  expect(field("CEP").getAttribute("aria-describedby")).toBeNull();
   expect(field("Animais").checked).toBe(true);
   await retype(user, "Nome completo", "   ");
   await user.click(saveButton());
@@ -36,7 +38,7 @@ it("a donor edits the profile", async () => {
   expect(field("Nome completo").value).toBe("a".repeat(100));
   await retype(user, "Nome completo", "Maria Souza");
   await retype(user, "DDD", "21");
-  await retype(user, "Telefone (opcional)", "20000000");
+  await retype(user, "Telefone", "20000000");
   await user.click(field("Saúde"));
   await user.click(field("Idosos"));
   await retype(user, "CEP", "69945000{Enter}");
@@ -77,9 +79,9 @@ it("the confirmation gives way to a change, a refusal and an expired session", a
   expect(await screen.findByRole("link", { name: "Entrar com o Google" })).toBeTruthy();
 });
 
-it("a manager edits the name and removes the phone", async () => {
+it("a manager edits the name and the phone but cannot remove it", async () => {
   const { user, api } = renderApp("/perfil", asManager(), {
-    [SAVE]: { status: 200, body: { ...ANA, name: "Ana Lima", phone: null } },
+    [SAVE]: { status: 200, body: { ...ANA, name: "Ana Lima", phone: "21987654321" } },
     "GET /api/institutions/me": { status: 200, body: [] },
   });
 
@@ -90,11 +92,15 @@ it("a manager edits the name and removes the phone", async () => {
   expect(screen.queryByRole("checkbox")).toBeNull();
   await retype(user, "Nome completo", "Ana Lima");
   await user.clear(field("DDD"));
-  await user.clear(field("Telefone (opcional)"));
+  await user.clear(field("Telefone"));
+  await user.click(saveButton());
+  expect(api.sent(SAVE)).toEqual([]);
+  await user.type(field("DDD"), "21");
+  await user.type(field("Telefone"), "987654321");
   await user.click(saveButton());
 
   expect((await screen.findByRole("status")).textContent).toBe("Perfil atualizado.");
-  expect(api.sent(SAVE)).toEqual([{ name: "Ana Lima", phone: "" }]);
+  expect(api.sent(SAVE)).toEqual([{ name: "Ana Lima", phone: "21987654321" }]);
   await user.click(screen.getByRole("link", { name: "Cancelar" }));
-  expect(await screen.findByText("Painel da instituição")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Olá, Ana Lima" })).toBeTruthy();
 });

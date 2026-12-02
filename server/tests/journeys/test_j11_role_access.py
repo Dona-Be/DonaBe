@@ -13,13 +13,15 @@ from tests.support.world import World
 Key = tuple[str, str]
 Answers = dict[Key, tuple[int, object]]
 LOGIN = "Você precisa entrar para continuar."
-NO_SIGNUP = "Nenhum cadastro pendente. Entre com o Google novamente."
+NO_SIGNUP = "Nenhum cadastro pendente. Entre ou crie sua conta novamente."
 # no institution exists in this world, so its public pages answer 404
 PUBLIC = {
     ("GET", "/api/health"): 200,
     ("POST", "/api/auth/logout"): 204,
     ("GET", "/api/auth/login/google"): 302,
     ("GET", "/api/auth/callback/google"): 307,
+    ("POST", "/api/auth/register"): 422,
+    ("POST", "/api/auth/login"): 422,
     ("GET", "/api/institutions/{institution_id}"): 404,
     ("GET", "/api/institutions/{institution_id}/needs"): 404,
 }

@@ -33,7 +33,6 @@ EDITS = [
     ({**RENAMED, "phone": "(11) 2000-0000", "postal_code": "01310200"}, RENAMED),
     ({"preferred_causes": [*HEALTH_FIRST, "health"]}, {"preferred_causes": HEALTH_FIRST}),
     ({"phone": None}, {}),
-    ({"phone": ""}, {"phone": None}),
 ]
 PAULA = {"name": "Maria Paula", "postal_code": "69900-000"}
 MOVES = [

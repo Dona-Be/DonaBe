@@ -34,7 +34,7 @@ def official_data(company: Company) -> dict[str, Any]:
 
 # Same rules as the model, so a refused request never reaches the CNPJ lookup
 def validate_details(details: dict[str, Any]) -> None:
-    if details.get("phone"):
+    if details.get("phone") is not None:
         validate_cellphone_or_landline(details["phone"])
     if details.get("postal_code") is not None:
         normalize_cep(details["postal_code"])

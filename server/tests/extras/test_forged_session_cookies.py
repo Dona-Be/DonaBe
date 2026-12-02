@@ -26,7 +26,7 @@ def user_id_over_the_database_range(_: TestClient) -> tuple[str, str]:
         (
             access_as_pending_signup,
             "/api/profiles/me",
-            "Nenhum cadastro pendente. Entre com o Google novamente.",
+            "Nenhum cadastro pendente. Entre ou crie sua conta novamente.",
         ),
         (user_id_over_the_database_range, "/api/auth/me", "Você precisa entrar para continuar."),
     ],

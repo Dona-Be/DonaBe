@@ -10,20 +10,24 @@ const LIMITED = [
   "Site (opcional)",
   "Instagram (opcional)",
   "Facebook (opcional)",
+  "X (Twitter) (opcional)",
   "Rua",
   "Número",
   "Complemento (opcional)",
   "Bairro",
   "Cidade",
-  "E-mail de contato (opcional)",
+  "E-mail de contato",
 ];
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+const phone = () => screen.getByLabelText<HTMLInputElement>(/^Telefone/);
 const button = (name: string) => screen.getByRole("button", { name });
 
 async function openDetails(user: UserEvent) {
   await consult(user);
   await user.click(await screen.findByRole("button", { name: "Continuar para os detalhes" }));
   await user.type(field("Descrição"), "Reabilitação e inclusão.");
+  await user.type(field("DDD"), "11");
+  await user.type(phone(), "2000-0000");
 }
 
 it("shows each refusal only on its step", async () => {
@@ -38,6 +42,7 @@ it("shows each refusal only on its step", async () => {
   });
 
   await openDetails(user);
+  await user.type(field("E-mail de contato"), "contato@exemplo.org");
   await user.click(button("Cadastrar instituição"));
   expect((await screen.findByRole("alert")).textContent).toBe(taken);
   await user.click(button("Voltar"));
@@ -56,7 +61,7 @@ it("refuses in the browser what the server would refuse", async () => {
   });
 
   await openDetails(user);
-  await user.type(field("E-mail de contato (opcional)"), "contato@exemplo");
+  await user.type(field("E-mail de contato"), "contato@exemplo");
   await user.click(button("Cadastrar instituição"));
 
   expect(api.sent(LOOKUP)).toHaveLength(1);

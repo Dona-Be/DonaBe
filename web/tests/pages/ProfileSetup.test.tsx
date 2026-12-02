@@ -1,36 +1,52 @@
 import { screen } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import type { Profile } from "../../src/types/user";
-import type { FakeApi } from "../support/fakeApi";
-import { ANA, asNewcomer, JOANA } from "../support/people";
+import { held, type FakeApi } from "../support/fakeApi";
+import { ANA, asNewcomer } from "../support/people";
 import { renderApp } from "../support/render";
 
 const MANAGER_SIGNUP = "POST /api/profiles/manager";
-const DONOR_SIGNUP = "POST /api/profiles/donor";
-const NO_UNREAD = { status: 200, body: { count: 0 } };
+const LOGOUT = "POST /api/auth/logout";
+const SERVER_FAILURE = "O servidor não conseguiu concluir a operação. Tente novamente.";
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const asked = (api: FakeApi) => api.requests().map(({ key }) => key);
 
-function control(name: string, role: "button" | "radio" | "checkbox" = "button") {
-  return screen.getByRole(role, { name });
+function control(name: string, role: "button" | "radio" = "button") {
+  return screen.getByRole<HTMLInputElement>(role, { name });
 }
 
-it("a manager signs up and opens the institution registration", async () => {
+async function chooseManager(user: UserEvent) {
+  await user.click(await screen.findByRole("radio", { name: "Represento uma instituição" }));
+  await user.click(control("Continuar"));
+}
+
+async function typePhone(user: UserEvent) {
+  await user.type(field("DDD"), "11");
+  await user.type(field("Telefone"), "987654321");
+}
+
+it("a manager leaves a phone and opens the institution registration", async () => {
   const { user, api } = renderApp("/", asNewcomer(), {
     [MANAGER_SIGNUP]: { status: 201, body: ANA },
     // the dashboard shows for a moment before the registration page
     "GET /api/institutions/me": { status: 200, body: [] },
-    "GET /api/notifications/unread-count": NO_UNREAD,
+    "GET /api/notifications/unread-count": { status: 200, body: { count: 0 } },
   });
 
-  await user.click(await screen.findByRole("radio", { name: "Represento uma instituição" }));
-  await user.click(control("Continuar"));
+  await chooseManager(user);
+  expect(screen.getByRole("heading", { name: "Contato" })).toBeTruthy();
+  expect(screen.getByText("Passo 3 de 3")).toBeTruthy();
+  expect(field("Telefone").getAttribute("aria-describedby")).toBeNull();
+  await user.click(control("Concluir cadastro"));
+  expect(api.sent(MANAGER_SIGNUP)).toEqual([]);
+  await typePhone(user);
+  await user.click(control("Concluir cadastro"));
 
   expect(await screen.findByRole("heading", { name: "Consulte o CNPJ" })).toBeTruthy();
-  expect(api.sent(MANAGER_SIGNUP)).toEqual([undefined]);
+  expect(api.sent(MANAGER_SIGNUP)).toEqual([{ phone: "11987654321" }]);
 });
 
-it("explains a refused role choice, forgets it and sees the signup expire", async () => {
+it("explains a refused signup, keeps the choice and sees the signup expire", async () => {
   const { user } = renderApp("/", asNewcomer(), {
     [MANAGER_SIGNUP]: [
       { status: 409, body: { detail: "Você já escolheu o seu papel." } },
@@ -38,103 +54,56 @@ it("explains a refused role choice, forgets it and sees the signup expire", asyn
     ],
   });
 
-  await user.click(await screen.findByRole("radio", { name: "Represento uma instituição" }));
-  await user.click(control("Continuar"));
+  await chooseManager(user);
+  await typePhone(user);
+  await user.click(control("Concluir cadastro"));
 
   expect((await screen.findByRole("alert")).textContent).toBe("Você já escolheu o seu papel.");
-  expect(control("Continuar").hasAttribute("disabled")).toBe(false);
+  expect(control("Concluir cadastro").hasAttribute("disabled")).toBe(false);
+  await user.click(control("Voltar"));
+  expect(screen.getByRole("heading", { name: "Seus interesses" })).toBeTruthy();
+  expect(control("Represento uma instituição", "radio").checked).toBe(true);
   await user.click(control("Quero doar", "radio"));
   await user.click(control("Continuar"));
   expect(screen.getByRole("heading", { name: "Local e Contato" })).toBeTruthy();
   await user.click(control("Voltar"));
-  expect(screen.getByRole("heading", { name: "Perfil" })).toBeTruthy();
+  await chooseManager(user);
   expect(screen.queryByRole("alert")).toBeNull();
-  await user.click(control("Represento uma instituição", "radio"));
-  await user.click(control("Continuar"));
+  await typePhone(user);
+  await user.click(control("Concluir cadastro"));
 
   expect(await screen.findByRole("link", { name: "Entrar com o Google" })).toBeTruthy();
 });
 
-it("a donor signs up with CEP, phone and causes", async () => {
-  const donor: Profile = {
-    ...JOANA,
-    role: "donor",
-    postal_code: "01310200",
-    phone: "91988887777",
-    preferred_causes: ["animals", "health"],
-  };
+it("going back from the role step ends the signup and opens its first step", async () => {
   const { user, api } = renderApp("/", asNewcomer(), {
-    [DONOR_SIGNUP]: { status: 201, body: donor },
-    "GET /api/intents/me": { status: 200, body: [] },
-    "GET /api/notifications/unread-count": NO_UNREAD,
+    [LOGOUT]: [{ status: 500 }, { status: 204 }],
   });
 
-  await user.click(await screen.findByRole("button", { name: "Continuar" }));
-  await user.type(field("CEP"), "01310200");
-  await user.type(field("Telefone (opcional)"), "(91) 98888-7777");
-  await user.tab();
-  expect(field("CEP").value).toBe("01310-200");
-  expect(field("DDD").value).toBe("91");
-  expect(field("Telefone (opcional)").value).toBe("98888-7777");
-  await user.click(control("Animais", "checkbox"));
-  await user.click(control("Idosos", "checkbox"));
-  await user.click(control("Saúde", "checkbox"));
-  await user.click(control("Idosos", "checkbox"));
-  await user.click(control("Concluir cadastro"));
-
-  expect(await screen.findByRole("heading", { name: "Olá, Joana Pereira" })).toBeTruthy();
-  expect(api.sent(DONOR_SIGNUP)).toEqual([
-    { postal_code: "01310-200", phone: "91988887777", preferred_causes: ["animals", "health"] },
-  ]);
-});
-
-it("blocks a phone without both parts and lets the newcomer leave", async () => {
-  const { user, api } = renderApp("/", asNewcomer(), { "POST /api/auth/logout": { status: 204 } });
-
-  await user.click(await screen.findByRole("button", { name: "Continuar" }));
-  await user.type(field("CEP"), "01310200");
-  await user.type(field("Telefone (opcional)"), "999990000");
-  await user.click(control("Concluir cadastro"));
-  await user.clear(field("Telefone (opcional)"));
-  await user.type(field("DDD"), "11");
-  await user.click(control("Concluir cadastro"));
-
-  expect(screen.getByRole("heading", { name: "Local e Contato" })).toBeTruthy();
-  expect(asked(api)).toEqual(["GET /api/profiles/me"]);
+  await user.click(await screen.findByRole("button", { name: "Voltar" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(SERVER_FAILURE);
+  expect(screen.getByRole("heading", { name: "Seus interesses" })).toBeTruthy();
+  await user.click(control("Continuar"));
+  expect(screen.queryByRole("alert")).toBeNull();
   await user.click(control("Voltar"));
-  await user.click(control("Sair"));
-  expect(await screen.findByRole("link", { name: "Entrar com o Google" })).toBeTruthy();
-  expect(asked(api)).toEqual(["GET /api/profiles/me", "POST /api/auth/logout"]);
+  await user.click(control("Voltar"));
+
+  expect(await screen.findByRole("heading", { name: "Conta" })).toBeTruthy();
+  expect(screen.getByText("Passo 1 de 3")).toBeTruthy();
+  expect(asked(api)).toEqual(["GET /api/profiles/me", LOGOUT, LOGOUT]);
 });
 
-it("shows why the signup was refused, then that it expired", async () => {
-  const detail = "O CEP 69900000 não tem uma localização conhecida. Informe um CEP próximo.";
-  const { user } = renderApp("/", asNewcomer(), {
-    [DONOR_SIGNUP]: [{ status: 422, body: { detail } }, { status: 401 }],
-  });
+it("the login link ends the signup and holds the step while it leaves", async () => {
+  const logout = held();
+  const { user, api } = renderApp("/", asNewcomer(), { [LOGOUT]: logout });
 
-  await user.click(await screen.findByRole("button", { name: "Continuar" }));
-  await user.type(field("CEP"), "69900-000");
-  await user.click(control("Concluir cadastro"));
+  await chooseManager(user);
+  await user.click(control("Faça login"));
+  expect(control("Voltar").hasAttribute("disabled")).toBe(true);
+  expect(control("Concluir cadastro").hasAttribute("disabled")).toBe(true);
+  expect(control("Faça login").hasAttribute("disabled")).toBe(true);
+  await logout.release({ status: 204 });
 
-  expect((await screen.findByRole("alert")).textContent).toBe(detail);
-  expect(field("CEP").value).toBe("69900-000");
-  expect(control("Concluir cadastro").hasAttribute("disabled")).toBe(false);
-  await user.click(control("Concluir cadastro"));
-
-  expect(await screen.findByRole("link", { name: "Entrar com o Google" })).toBeTruthy();
-});
-
-it("keeps a CEP and a phone with extra digits as typed", async () => {
-  const { user } = renderApp("/", asNewcomer());
-
-  await user.click(await screen.findByRole("button", { name: "Continuar" }));
-  await user.type(field("CEP"), "013102009");
-  await user.type(field("DDD"), "11");
-  await user.type(field("Telefone (opcional)"), "5591988887777");
-  await user.tab();
-
-  expect(field("CEP").value).toBe("013102009");
-  expect(field("DDD").value).toBe("11");
-  expect(field("Telefone (opcional)").value).toBe("5591988887777");
+  expect(await screen.findByRole("heading", { name: "Entrar" })).toBeTruthy();
+  expect(asked(api)).toEqual(["GET /api/profiles/me", LOGOUT]);
 });

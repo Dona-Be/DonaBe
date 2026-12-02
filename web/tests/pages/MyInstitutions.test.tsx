@@ -45,25 +45,32 @@ it("registers the first institution from its CNPJ", async () => {
   await user.type(field("Nome fantasia"), "Aacd Ibirapuera");
   await user.type(field("Descrição"), "Reabilitação e inclusão.");
   await user.click(screen.getByRole("checkbox", { name: "Animais" }));
-  await user.type(field("E-mail de contato (opcional)"), "contato@aacd.org.br");
+  await user.type(field("DDD"), "11");
+  await user.type(field("Telefone"), "987654321");
+  await user.type(field("E-mail de contato"), "contato@aacd.org.br");
   await user.click(button("Cadastrar instituição"));
 
   expect(await screen.findByRole("heading", { name: "Aacd Ibirapuera" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Minhas instituições" })).toBeTruthy();
-  expect(link("Ver página").getAttribute("href")).toBe("/instituicoes/1");
-  expect(link("Necessidades")).toBeTruthy();
-  expect(link("Editar")).toBeTruthy();
+  expect(screen.getByText("São Paulo, SP · CNPJ 60.979.457/0001-11")).toBeTruthy();
+  const actions = screen.getAllByRole("link", { name: /^(Editar|Necessidades|Ver página)$/ });
+  expect(actions.map((item) => [item.textContent, item.getAttribute("href")])).toEqual([
+    ["Editar", "/instituicoes/1/editar"],
+    ["Necessidades", "/instituicoes/1/necessidades"],
+    ["Ver página", "/instituicoes/1"],
+  ]);
   expect(api.sent(CREATE)).toEqual([
     {
       cnpj: "60979457000111",
       trade_name: "Aacd Ibirapuera",
       description: "Reabilitação e inclusão.",
       causes: ["animals"],
-      phone: "",
+      phone: "11987654321",
       contact_email: "contato@aacd.org.br",
       website: "",
       instagram: "",
       facebook: "",
+      twitter: "",
       street: "Avenida Prof Ascendino Reis",
       number: "724",
       complement: "",
@@ -90,11 +97,11 @@ it("edits the details without the official address", async () => {
   await user.click(await screen.findByRole("link", { name: "Editar" }));
 
   expect(await screen.findByRole("heading", { name: "Editar instituição" })).toBeTruthy();
-  expect(screen.getByText(INSTITUTION.cnpj)).toBeTruthy();
+  expect(screen.getByText("60.979.457/0001-11")).toBeTruthy();
   expect(screen.getByText(INSTITUTION.legal_name)).toBeTruthy();
   expect(screen.queryByLabelText("CNPJ")).toBeNull();
   expect(field("CEP").value).toBe("04027-000");
-  expect(field("Telefone (opcional)").value).toBe("2000-0000");
+  expect(field("Telefone").value).toBe("2000-0000");
   const official = within(screen.getByRole("region", { name: "Dados oficiais do CNPJ" }));
   expect(official.queryByText(/Avenida Prof Ascendino Reis/)).toBeNull();
   expect(link("Cancelar").getAttribute("href")).toBe("/instituicoes");
@@ -113,6 +120,7 @@ it("edits the details without the official address", async () => {
       website: INSTITUTION.website,
       instagram: INSTITUTION.instagram,
       facebook: INSTITUTION.facebook,
+      twitter: INSTITUTION.twitter ?? "",
       street: INSTITUTION.street,
       number: INSTITUTION.number,
       complement: "",

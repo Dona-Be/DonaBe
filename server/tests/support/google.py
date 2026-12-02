@@ -9,8 +9,12 @@ class FakeGoogle:
     def __init__(self) -> None:
         self._answers: deque[dict[str, Any] | Exception] = deque()
 
-    def answer_next(self, email: str, name: str, *, verified: bool = True) -> None:
+    def answer_next(
+        self, email: str, name: str, *, verified: bool = True, hosted_domain: str | None = None
+    ) -> None:
         userinfo = {"email": email, "email_verified": verified, "name": name, "picture": None}
+        if hosted_domain is not None:
+            userinfo["hd"] = hosted_domain
         self._answers.append({"access_token": "google-token", "userinfo": userinfo})
 
     def fail_next(self, error: Exception) -> None:

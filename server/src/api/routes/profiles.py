@@ -7,7 +7,7 @@ from src.api.rate_limits import limit_cep_lookups
 from src.domain.enums import Role
 from src.domain.user_profile import UserProfile
 from src.models.user import User
-from src.schemas.profile import NewDonor, Profile, ProfileChanges
+from src.schemas.profile import NewDonor, NewManager, Profile, ProfileChanges
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/profiles", tags=["profiles"])
     status_code=status.HTTP_201_CREATED,
     response_model=Profile,
     summary="Finish the signup as a donor",
-    description="The CEP must have known coordinates. Starts the session.",
+    description="Phone required, CEP with known coordinates. Starts the session.",
     dependencies=[Depends(limit_cep_lookups)],
 )
 def create_donor(
@@ -33,10 +33,12 @@ def create_donor(
     status_code=status.HTTP_201_CREATED,
     response_model=Profile,
     summary="Finish the signup as a manager",
-    description="Starts the session.",
+    description="The phone is required. Starts the session.",
 )
-def create_manager(profile: NewUserProfile, service: UserServiceDep, response: Response) -> User:
-    manager = service.sign_up(profile, Role.MANAGER)
+def create_manager(
+    data: NewManager, profile: NewUserProfile, service: UserServiceDep, response: Response
+) -> User:
+    manager = service.sign_up(profile, Role.MANAGER, phone=data.phone)
     start_session(response, manager)
     return manager
 
@@ -55,7 +57,7 @@ def read_my_profile(owner: ProfileOwner) -> User | UserProfile:
     "/me",
     response_model=Profile,
     summary="Edit your own profile",
-    description="Fields left out or null are kept. An empty phone removes the saved one.",
+    description="Fields left out or null are kept. The phone cannot be removed.",
     # The login is checked first, so the limiter cannot replace its 401.
     dependencies=[Depends(get_current_user), Depends(limit_cep_lookups)],
 )

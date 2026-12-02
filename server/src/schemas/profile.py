@@ -27,10 +27,14 @@ class Profile(BaseModel):
     preferred_causes: list[Cause] | None = None
 
 
+class NewManager(BaseModel):
+    phone: str
+
+
 class NewDonor(BaseModel):
+    phone: str
     postal_code: str
     preferred_causes: UniqueCauses
-    phone: str | None = None
 
 
 class ProfileChanges(StrictText):

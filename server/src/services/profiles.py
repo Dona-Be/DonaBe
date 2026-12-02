@@ -24,12 +24,11 @@ class ProfileService:
         profile: UserProfile,
         postal_code: str,
         preferred_causes: list[Cause],
-        phone: str | None,
+        phone: str,
     ) -> User:
         # Cheap checks first, so a refused signup never spends a CEP lookup
         self._users.ensure_new_email(profile.email)
-        if phone:
-            validate_cellphone_or_landline(phone)
+        validate_cellphone_or_landline(phone)
         return self._users.sign_up(
             profile,
             Role.DONOR,
