@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from src.api.dependencies import CnpjServiceDep, LocationServiceDep, get_http_client
 from src.api.error_handlers import register_error_handlers
 from tests.connectors.fakes import FakeApi, no_network_client
-from tests.connectors.samples import AACD, AACD_TAX_ID, CEP_NOT_FOUND, PAULISTA
+from tests.connectors.samples import AACD, AACD_TAX_ID, AWESOME_PAULISTA, CEP_NOT_FOUND
 
 
 def app_with_routes() -> FastAPI:
@@ -47,15 +47,15 @@ def test_the_cnpj_service_reaches_cnpja_through_the_http_client_of_the_app(
     assert str(fake_api.requests[0].url) == f"https://open.cnpja.com/office/{AACD_TAX_ID}"
 
 
-def test_the_location_service_reaches_brasilapi_through_the_http_client_of_the_app(
+def test_the_location_service_reaches_awesomeapi_through_the_http_client_of_the_app(
     fake_api: FakeApi,
 ) -> None:
-    fake_api.response = httpx2.Response(200, json=PAULISTA)
+    fake_api.response = httpx2.Response(200, json=AWESOME_PAULISTA)
 
     response = client_with(fake_api.client()).get("/cep/01310-200")
 
     assert response.json() == {"city": "São Paulo"}
-    assert str(fake_api.requests[0].url) == "https://brasilapi.com.br/api/cep/v2/01310200"
+    assert str(fake_api.requests[0].url) == "https://cep.awesomeapi.com.br/json/01310200"
 
 
 def test_an_invalid_cnpj_answers_422_before_any_request_is_made() -> None:

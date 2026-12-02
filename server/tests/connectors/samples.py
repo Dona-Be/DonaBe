@@ -24,6 +24,20 @@ ACRELANDIA: dict[str, Any] = {
     "street": None,
     "location": {"coordinates": {"longitude": "-67.055", "latitude": "-10.07387"}},
 }
+# Real AwesomeAPI answer on 2026-12-01.
+AWESOME_PAULISTA: dict[str, Any] = {
+    "cep": "01310200",
+    "address_type": "Avenida",
+    "address_name": "Paulista",
+    "address": "Avenida Paulista",
+    "state": "SP",
+    "district": "Bela Vista",
+    "lat": "-23.5632188",
+    "lng": "-46.6542596",
+    "city": "São Paulo",
+    "city_ibge": "3550308",
+    "ddd": "11",
+}
 CEP_INVALID: dict[str, Any] = {"name": "CepPromiseError", "type": "validation_error"}
 CEP_NOT_FOUND: dict[str, Any] = {"name": "CepPromiseError", "type": "service_error"}
 

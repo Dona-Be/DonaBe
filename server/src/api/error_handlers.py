@@ -9,6 +9,7 @@ from src.api.frontend_paths import LOGIN_FAILED_PATH
 from src.auth.google import GoogleLoginError
 from src.connectors.exceptions import ExternalServiceError
 from src.core.config import settings
+from src.core.logs import describe_cause, one_line
 from src.domain.exceptions import (
     ActiveIntentAlreadyExistsError,
     CepNotFoundError,
@@ -43,7 +44,6 @@ from src.domain.exceptions import (
 
 logger = logging.getLogger(__name__)
 
-MAX_LOGGED_LENGTH = 200
 RETRY_AFTER_SECONDS = "60"
 INVALID_VALUES_MESSAGE = "Os dados enviados contêm valores inválidos."
 
@@ -86,18 +86,6 @@ def status_for(error: Exception) -> int:
         if error_type in HTTP_STATUS_BY_ERROR:
             return HTTP_STATUS_BY_ERROR[error_type]
     return status.HTTP_500_INTERNAL_SERVER_ERROR
-
-
-def one_line(text: str) -> str:
-    # repr keeps one line, so a forged newline cannot fake a log entry.
-    return repr(text[:MAX_LOGGED_LENGTH])
-
-
-def describe_cause(error: Exception) -> str:
-    cause = error.__cause__
-    if cause is None:
-        cause = error
-    return f"{type(cause).__name__} {one_line(str(cause))}"
 
 
 def log_external_failure(error: ExternalServiceError) -> None:

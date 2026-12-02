@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 
 from src.api.dependencies import get_address_lookup, get_company_lookup, get_http_client
 from src.api.rate_limits import CEP_LOOKUPS_PER_ACCOUNT, CNPJ_LOOKUPS_PER_ACCOUNT
-from src.connectors.addresses import address_from
+from src.connectors.address_fallback import FallbackAddressLookup
+from src.connectors.addresses import BrasilApiAddressLookup, address_from
+from src.connectors.awesomeapi import AwesomeApiAddressLookup
 from src.connectors.companies import company_from
 from src.domain.enums import Cause, NotificationType
 from src.models.donation_intent import DonationIntent
@@ -59,9 +61,17 @@ def located_donor_client(client: TestClient, db_session: Session) -> TestClient:
 
 
 @pytest.fixture
-def brasilapi(client: TestClient, fake_api: FakeApi) -> FakeApi:
+def awesomeapi() -> FakeApi:
+    return FakeApi(httpx2.ConnectError("AwesomeAPI is down in these tests"))
+
+
+@pytest.fixture
+def brasilapi(client: TestClient, fake_api: FakeApi, awesomeapi: FakeApi) -> FakeApi:
     fake_api.response = httpx2.Response(200, json=PAULISTA)
     client.app.dependency_overrides[get_http_client] = fake_api.client
+    client.app.dependency_overrides[get_address_lookup] = lambda: FallbackAddressLookup(
+        AwesomeApiAddressLookup(awesomeapi.client()), BrasilApiAddressLookup(fake_api.client())
+    )
     return fake_api
 
 
