@@ -5,9 +5,11 @@ import { dayText, dayTimeText, daysAgo, minutesAgo, tomorrowAt } from "../suppor
 import {
   buttonsIn,
   CONFLICT,
+  currentStep,
   intentCard,
   MY_INTENTS,
   NO_PHONE,
+  stepsOf,
   WITH_PHONE,
 } from "../support/donations";
 import { intent, notification } from "../support/fixtures";
@@ -18,18 +20,13 @@ const SERVER_FAILURE = "O servidor não conseguiu concluir a operação. Tente n
 const ONE = "Doação para Instituição";
 const TWO = "Doação para Outra";
 const THREE = "Doação para Terceira";
+const CONTACT = "Contatar instituição";
+const STEPS = "Andamento da doação";
 const PLAN = {
   created_at: daysAgo(2),
   contacted_at: daysAgo(1),
   scheduled_for: tomorrowAt(10).toISOString(),
 };
-
-function steps(name: string): string[] {
-  const timeline = intentCard(name).getByRole("list", { name: "Linha do tempo" });
-  return within(timeline)
-    .getAllByRole("listitem")
-    .map(({ textContent }) => textContent);
-}
 
 it("follows the donations and changes them", async () => {
   const now = minutesAgo(0);
@@ -56,25 +53,26 @@ it("follows the donations and changes them", async () => {
 
   await screen.findByRole("listitem", { name: ONE });
   expect(intentCard(ONE).getByText("Necessidade: Cobertores")).toBeTruthy();
-  expect(intentCard(ONE).getByText("Posso entregar amanhã.")).toBeTruthy();
-  expect(intentCard(ONE).getByText("Status: Entrega agendada")).toBeTruthy();
-  expect(
-    await intentCard(ONE).findByRole("link", { name: "Falar com a instituição" }),
-  ).toBeTruthy();
+  expect(intentCard(ONE).queryByText("Posso entregar amanhã.")).toBeNull();
+  expect(intentCard(ONE).queryByText(/^Status/)).toBeNull();
+  expect(await intentCard(ONE).findByRole("link", { name: CONTACT })).toBeTruthy();
   const reached = [
     `Registrada${dayText(PLAN.created_at)}`,
     `Em contato${dayText(PLAN.contacted_at)}`,
     `Entrega agendada${dayTimeText(PLAN.scheduled_for)}`,
   ];
-  expect(steps(ONE)).toEqual([...reached, "Entregue", "Recebida"]);
-  expect(intentCard(ONE).getByRole("listitem", { current: "step" }).textContent).toBe(reached[2]);
+  expect(stepsOf(ONE)).toEqual([...reached, "Entregue", "Recebida"]);
+  expect(currentStep(ONE)).toBe(reached[2]);
   await user.click(intentCard(ONE).getByRole("button", { name: "Marcar como entregue" }));
-  expect(await intentCard(ONE).findByText("Status: Entregue")).toBeTruthy();
-  expect(steps(ONE)[3]).toBe(`Entregue${dayText(now)}`);
+  expect(await intentCard(ONE).findByText(dayText(now))).toBeTruthy();
+  expect(currentStep(ONE)).toBe(`Entregue${dayText(now)}`);
+  expect(stepsOf(ONE)[4]).toBe("Recebida");
   expect(buttonsIn(ONE)).toEqual([]);
+  expect(intentCard(ONE).getByRole("link", { name: CONTACT })).toBeTruthy();
+  expect(intentCard(TWO).getByText("A instituição não cadastrou telefone.")).toBeTruthy();
   await user.click(intentCard(TWO).getByRole("button", { name: "Marcar como entregue" }));
-  expect(await intentCard(TWO).findByText("Status: Cancelada")).toBeTruthy();
-  expect(steps(TWO)).toEqual([...reached, `Cancelada${dayText(now)}`]);
+  expect(await intentCard(TWO).findByText(`Cancelada em ${dayText(now)}`)).toBeTruthy();
+  expect(intentCard(TWO).queryByRole("list", { name: STEPS })).toBeNull();
   expect(buttonsIn(TWO)).toEqual([]);
   const alerts = screen.getAllByRole("alert").map(({ textContent }) => textContent);
   expect(alerts).toEqual([CONFLICT.body.detail]);
@@ -83,10 +81,11 @@ it("follows the donations and changes them", async () => {
   expect(dialog.getByText("Deseja cancelar sua doação para Terceira?")).toBeTruthy();
   await user.click(dialog.getByRole("button", { name: "Cancelar doação" }));
 
-  const status = await intentCard(THREE).findByText("Status: Cancelada");
+  const status = await intentCard(THREE).findByText(`Cancelada em ${dayText(now)}`);
   expect(screen.queryByRole("alert")).toBeNull();
   expect(buttonsIn(THREE)).toEqual([]);
-  expect(intentCard(THREE).queryByText("Falar com a instituição")).toBeNull();
+  expect(intentCard(THREE).queryByText(CONTACT)).toBeNull();
+  expect(intentCard(THREE).queryByRole("list", { name: STEPS })).toBeNull();
   const contacts = api.requests().filter(({ key }) => key.endsWith("/contact"));
   expect(contacts.map(({ key }) => key)).toEqual(
     [10, 11, 12].map((id) => `GET /api/intents/${String(id)}/contact`),
@@ -111,7 +110,8 @@ it("reloads the donations when a notification is opened", async () => {
   const panel = await openPanel(user, await bell());
   await user.click(await panel.findByRole("link", { name: new RegExp(`${message}$`) }));
 
-  expect(await screen.findByText("Status: Em contato")).toBeTruthy();
+  const step = await screen.findByRole("listitem", { current: "step" });
+  expect(step.textContent).toBe("Em contato");
   expect(screen.queryByRole("alert")).toBeNull();
   const keys = api.requests().map(({ key }) => key);
   const order = keys.filter((key) => key === MY_INTENTS || key.startsWith("POST"));

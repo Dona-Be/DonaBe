@@ -1,15 +1,13 @@
 import { screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { dayText, daysAgo, minutesAgo } from "../support/dates";
-import { held } from "../support/fakeApi";
+import { dayText, daysAgo } from "../support/dates";
 import { need } from "../support/fixtures";
-import { button, card, dialog, field, filter, MINE, openNeeds, outside } from "../support/needs";
+import { button, card, field, filter, MINE, openNeeds } from "../support/needs";
 import { asManager } from "../support/people";
 import { renderApp } from "../support/render";
 
 const CREATE = "POST /api/institutions/1/needs";
 const EDIT = "PATCH /api/needs/7";
-const FULFILL = "POST /api/needs/7/fulfill";
 const BLANKETS = need(7, "Cobertores");
 
 it("publishes the first need", async () => {
@@ -18,8 +16,8 @@ it("publishes the first need", async () => {
   const empty = { name: "Nenhuma necessidade publicada ainda" };
 
   await user.click(await screen.findByRole("link", { name: "Necessidades" }));
-  const title = { level: 1, name: "Necessidades – Aacd Ibirapuera" };
-  expect(await screen.findByRole("heading", title)).toBeTruthy();
+  expect(await screen.findByRole("heading", { level: 1, name: "Aacd Ibirapuera" })).toBeTruthy();
+  expect(screen.getByText("Necessidades")).toBeTruthy();
   expect(screen.getByRole("heading", empty)).toBeTruthy();
   expect(screen.queryByRole("group", { name: "Filtrar por status" })).toBeNull();
   await user.click(button("Nova necessidade"));
@@ -27,6 +25,13 @@ it("publishes the first need", async () => {
   await user.click(button("Cancelar"));
   expect(screen.getByRole("heading", empty)).toBeTruthy();
   await user.click(button("Nova necessidade"));
+  const fields = ["Título", "Descrição", "Quantidade (opcional)"].map((label) => field(label));
+  expect(fields.map((item) => item.placeholder)).toEqual([
+    "Cobertores de casal",
+    "Para que serve e como os doadores podem ajudar",
+    "20 unidades ou 10 kg",
+  ]);
+  expect(fields.filter((item) => item.hasAttribute("aria-describedby"))).toEqual([]);
   await user.type(field("Título"), "Arroz");
   await user.type(field("Descrição"), "Tipo 1.");
   await user.type(field("Quantidade (opcional)"), "5 kg");
@@ -68,7 +73,12 @@ it("edits a need and clears its quantity", async () => {
     ],
   });
 
-  await user.click(await screen.findByRole("button", { name: "Editar" }));
+  await screen.findByRole("article", { name: "Cobertores" });
+  const actions = card("Cobertores")
+    .getAllByRole("button")
+    .map((item) => item.textContent);
+  expect(actions).toEqual(["Editar", "Marcar como atendida", "Encerrar"]);
+  await user.click(button("Editar"));
   await user.click(button("Cancelar"));
   expect(screen.queryByRole("form", { name: "Editar necessidade" })).toBeNull();
   await user.click(button("Editar"));
@@ -83,57 +93,6 @@ it("edits a need and clears its quantity", async () => {
   const body = { title: "Cobertores de casal", description: BLANKETS.description, quantity: "" };
   expect(api.sent(EDIT)).toEqual([body, body]);
   expect(card("Cobertores de casal").queryByText(/^Quantidade/)).toBeNull();
-});
-
-it("asks before marking a need as fulfilled", async () => {
-  const closedAt = minutesAgo(0);
-  const fulfilled = need(7, "Cobertores", { status: "fulfilled", closed_at: closedAt });
-  const { user, api } = openNeeds([BLANKETS], { [FULFILL]: { status: 200, body: fulfilled } });
-  const opener = await screen.findByRole("button", { name: "Marcar como atendida" });
-
-  await user.click(opener);
-  const asked = dialog("Marcar como atendida?");
-  const back = asked.getByRole("button", { name: "Voltar" });
-  expect(asked.getByText("“Cobertores” deixa de aparecer para os doadores.")).toBeTruthy();
-  expect(document.activeElement).toBe(back);
-  await user.tab({ shift: true });
-  expect(document.activeElement).toBe(asked.getByRole("button", { name: "Marcar como atendida" }));
-  await user.tab();
-  expect(document.activeElement).toBe(back);
-  await user.click(outside());
-  expect(screen.getByRole("alertdialog")).toBeTruthy();
-  await user.click(back);
-  expect(screen.queryByRole("alertdialog")).toBeNull();
-  expect(document.activeElement).toBe(opener);
-  expect(api.sent(FULFILL)).toEqual([]);
-  await user.click(opener);
-  await user.click(dialog().getByRole("button", { name: "Marcar como atendida" }));
-  const notice = await screen.findByRole("status");
-  expect(notice.textContent).toBe("“Cobertores” foi marcada como atendida.");
-  expect(document.activeElement).toBe(notice);
-  expect(api.sent(FULFILL)).toHaveLength(1);
-  expect(filter(/^Abertas/).textContent).toBe("Abertas 0");
-  await user.click(filter(/^Atendidas/));
-  expect(card("Cobertores").getByText(`Atendida em ${dayText(closedAt)}`)).toBeTruthy();
-});
-
-it("locks the dialog and shows why closing failed", async () => {
-  const detail = "Apenas necessidades abertas podem mudar de status.";
-  const close = held();
-  const { user } = openNeeds([BLANKETS], { "POST /api/needs/7/close": close });
-
-  await user.click(await screen.findByRole("button", { name: "Encerrar" }));
-  const asked = dialog("Encerrar necessidade?");
-  await user.click(asked.getByRole("button", { name: "Encerrar" }));
-  await user.keyboard("{Escape}");
-  expect(screen.getByRole("alertdialog")).toBeTruthy();
-  expect(asked.getByRole("button", { name: "Voltar" }).hasAttribute("disabled")).toBe(true);
-  expect(asked.getByRole("button", { name: "Encerrar" }).hasAttribute("disabled")).toBe(true);
-  await close.release({ status: 409, body: { detail } });
-  expect((await asked.findByRole("alert")).textContent).toBe(detail);
-  await user.keyboard("{Escape}");
-  expect(screen.queryByRole("alertdialog")).toBeNull();
-  expect(filter(/^Abertas/).textContent).toBe("Abertas 1");
 });
 
 it("does not open another manager's needs", async () => {

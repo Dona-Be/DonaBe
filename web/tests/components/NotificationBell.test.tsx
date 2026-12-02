@@ -36,7 +36,7 @@ it.each([
 
   const name = `Notificações, ${String(row.unread)} não lidas`;
   const icon = await screen.findByRole("button", { name });
-  expect(icon.textContent).toBe(row.badge);
+  expect(icon.textContent).toBe(`Notificações${row.badge}`);
 
   const link = await (await openPanel(user, icon)).findByRole("link");
   expect(link.getAttribute("href")).toBe(row.href);

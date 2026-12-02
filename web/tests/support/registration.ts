@@ -13,6 +13,7 @@ const MANAGER_DETAILS = new Set([
   "website",
   "instagram",
   "facebook",
+  "twitter",
 ]);
 
 // the CNPJ lookup answers the institution without what its manager adds

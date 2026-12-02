@@ -18,6 +18,7 @@ import {
 } from "../support/search";
 
 const LONG_NAME = "a".repeat(200);
+const VERIFIED = { name: "CNPJ verificado" };
 const loaded = () => screen.findByRole("heading", { name: "Amigos dos Animais" });
 
 it("shows the nearest institutions and their best match", async () => {
@@ -30,7 +31,11 @@ it("shows the nearest institutions and their best match", async () => {
     verdict: "likely_charity",
     open_needs_count: 1,
   });
-  const blue = result(3, "Casa Azul", { distance_km: 3.24, open_needs_count: 0 });
+  const blue = result(3, "Casa Azul", {
+    verdict: "unlikely",
+    distance_km: 3.24,
+    open_needs_count: 0,
+  });
   const { user, api } = openSearch(
     ({ query }) => found(query.get("strategy") === "best_match" ? [best] : [ANIMALS, lar, blue]),
     "/buscar",
@@ -39,19 +44,21 @@ it("shows the nearest institutions and their best match", async () => {
 
   await loaded();
   expect(names()).toEqual(["Amigos dos Animais", "LAR DOS IDOSOS", "Casa Azul"]);
-  expect(screen.getAllByText("CNPJ verificado")).toHaveLength(3);
+  expect(screen.getAllByRole("img", VERIFIED)).toHaveLength(2);
   const [first, second, third] = screen.getAllByRole("article").map((card) => within(card));
   const link = first.getByRole("link", { name: "Amigos dos Animais" });
   expect(link.getAttribute("href")).toBe("/instituicoes/1");
   expect(first.getByText("Associação")).toBeTruthy();
   expect(first.getByText("490 m")).toBeTruthy();
-  expect(first.getByText("CNPJ verificado")).toBeTruthy();
+  expect(first.getByRole("img", VERIFIED).getAttribute("title")).toBe("CNPJ verificado");
+  expect(second.getByRole("img", VERIFIED)).toBeTruthy();
   const causes = first.getAllByRole("listitem").map(({ textContent }) => textContent);
   expect(causes).toEqual(["Animais", "Meio ambiente"]);
   expect(first.getByText("3 necessidades abertas")).toBeTruthy();
   expect(second.getByText("1 necessidade aberta")).toBeTruthy();
   expect(third.getByText("3,2 km")).toBeTruthy();
   expect(third.getByText("Nenhuma necessidade aberta")).toBeTruthy();
+  expect(third.queryByRole("img", VERIFIED)).toBeNull();
   expect(slider().value).toBe("10");
   expect(strategy("Mais próximas").checked).toBe(true);
   await user.click(strategy("Melhor match"));

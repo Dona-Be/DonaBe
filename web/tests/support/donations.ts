@@ -9,6 +9,7 @@ export const PAGE = "GET /api/institutions/1";
 export const CONTACTS = "GET /api/institutions/1/contact";
 export const MY_INTENTS = "GET /api/intents/me";
 export const RECEIVED = "GET /api/institutions/1/intents";
+export const contactOf = (id: number) => `GET /api/intents/${String(id)}/contact`;
 
 export const CONFLICT = {
   status: 409,
@@ -30,6 +31,7 @@ export const BARE: Partial<InstitutionWithNeeds> = {
   website: null,
   instagram: null,
   facebook: null,
+  twitter: null,
 };
 
 export function publicPage(needs: OpenNeed[], changes: Partial<InstitutionWithNeeds> = {}) {
@@ -57,6 +59,17 @@ export function shownCards() {
   return screen
     .queryAllByRole("listitem", { name: /^Interesse \d$/ })
     .map((card) => card.getAttribute("aria-label"));
+}
+
+export function stepsOf(name: string): string[] {
+  const steps = intentCard(name).getByRole("list", { name: "Andamento da doação" });
+  return within(steps)
+    .getAllByRole("listitem")
+    .map(({ textContent }) => textContent);
+}
+
+export function currentStep(name: string): string {
+  return intentCard(name).getByRole("listitem", { current: "step" }).textContent;
 }
 
 export function buttonsIn(name: string): string[] {
