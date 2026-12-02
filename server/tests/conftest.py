@@ -9,10 +9,9 @@ from alembic.config import Config
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, text
-from sqlalchemy.orm import Session
 
-from tests.connectors.fakes import FakeApi, no_network_client
-from tests.fakes import FakeGoogleApp, google_token
+from tests.support.fakes import FakeApi, no_network_client
+from tests.support.google import FakeGoogle
 
 SERVER_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(SERVER_DIR.parent / ".env")
@@ -92,16 +91,8 @@ def clean_database(migrated_database: None) -> Iterator[None]:
 
 
 @pytest.fixture
-def db_session(clean_database: None) -> Iterator[Session]:
-    from src.core.database import engine
-
-    with Session(engine, expire_on_commit=False) as session:
-        yield session
-
-
-@pytest.fixture
-def fake_google() -> FakeGoogleApp:
-    return FakeGoogleApp(google_token())
+def fake_google() -> FakeGoogle:
+    return FakeGoogle()
 
 
 @pytest.fixture
@@ -111,7 +102,7 @@ def fake_api() -> FakeApi:
 
 
 @pytest.fixture
-def client(clean_database: None, fake_google: FakeGoogleApp) -> Iterator[TestClient]:
+def client(clean_database: None, fake_google: FakeGoogle) -> Iterator[TestClient]:
     from src.api.dependencies import get_google_client, get_http_client
     from src.auth.google import GoogleClient
     from src.main import app
