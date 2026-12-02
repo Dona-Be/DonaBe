@@ -1,4 +1,4 @@
-# an external failure forged log lines, an unechoable body gave 500
+# an external failure forged log lines, a 422 echoed the body or gave 500
 import json
 
 import pytest
@@ -6,7 +6,7 @@ from starlette.requests import Request
 
 from src.api.error_handlers import respond_with_error
 from src.connectors.exceptions import ExternalServiceError
-from tests.support.world import World
+from tests.support.world import World, reason
 
 DOWN = "Um serviço externo não respondeu. Tente novamente em alguns minutos."
 REQUEST = Request(
@@ -31,13 +31,26 @@ def test_external_failure_log_stays_on_one_short_line(caplog: pytest.LogCaptureF
 
 
 @pytest.mark.parametrize(
-    "body", [b'{"name": "\\ud800"}', b'{"name": NaN}'], ids=["lone surrogate", "NaN"]
+    ("body", "expected"),
+    [(b'{"name": "\\ud800"}', "string_unicode"), (b'{"name": NaN}', "string_type")],
+    ids=["lone surrogate", "NaN"],
 )
-def test_a_body_that_cannot_be_echoed_is_still_unprocessable(world: World, body: bytes) -> None:
+def test_a_body_that_cannot_be_echoed_is_still_unprocessable(
+    world: World, body: bytes, expected: str
+) -> None:
     maria = world.donor("Maria")
     headers = {"content-type": "application/json"}
 
     response = maria.patch("/api/profiles/me", content=body, headers=headers)
 
+    assert [response.status_code, reason(response)] == [422, [expected, ["body", "name"]]]
+
+
+def test_a_refused_password_is_not_sent_back(world: World) -> None:
+    body = {"name": "Lucas", "email": "lucas@example.com", "password": "segredo"}
+
+    response = world.visitor().post("/api/auth/register", json=body)
+
     assert response.status_code == 422
-    assert response.json() == {"detail": "Os dados enviados contêm valores inválidos."}
+    assert "segredo" not in response.text
+    assert [set(item) for item in response.json()["detail"]] == [{"type", "loc", "msg"}]

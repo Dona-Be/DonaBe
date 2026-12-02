@@ -15,11 +15,12 @@ EDIT = {"trade_name": "AACD", "description": "Reabilitação de crianças com de
 EDIT |= {"phone": "(11) 2000-0000", "causes": ["health", "people_with_disabilities"]}
 EDIT |= {"contact_email": "contato@exemplo.org", "website": "https://exemplo.org"}
 EDIT |= {"instagram": "https://instagram.com/exemplo", "facebook": "https://facebook.com/exemplo"}
+EDIT |= {"twitter": "https://x.com/exemplo"}
 EDIT |= {"complement": "Sala 2", "street": "Praça da Sé", "number": "100"}
 EDIT |= {"postal_code": "01001-000"}
 SAVED = {**EDIT, "phone": "1120000000", "postal_code": "01001000"}
-EMPTIED = {"trade_name": "", "website": "", "phone": ""}
-REMOVED = {"number": "725", "trade_name": None, "website": None, "phone": None}
+EMPTIED = {"trade_name": "", "website": "", "twitter": ""}
+REMOVED = {"number": "725", "trade_name": None, "website": None, "twitter": None}
 NO_LOCATION = "O CEP 69900000 não tem uma localização conhecida. Informe um CEP próximo."
 REFUSED = [
     ({"cnpj": "11222333000181"}, ["extra_forbidden", ["body", "cnpj"]]),

@@ -8,7 +8,7 @@ from tests.support.world import World, reason
 SAUDE, ABRIGO, CRECHE = "Instituto Saúde Já", "Abrigo Amigo", "Fundação Creche Sol"
 LAR, DISTANTE = "Lar 100% Idosos", "Saúde Distante"
 NONPROFIT = "CNPJ verificado: entidade sem fins lucrativos"
-CHARITY = "CNPJ verificado: provável instituição beneficente"
+CHARITY = "CNPJ verificado: instituição beneficente"
 HEALTH, ANIMALS = "Atende sua causa: Saúde", "Atende sua causa: Animais"
 NUL = "Value error, must not contain the NUL character"
 NAMED = [

@@ -23,6 +23,7 @@ from src.models.user import User
 from src.repositories.institutions import SqlAlchemyInstitutionRepository
 from src.repositories.intents import SqlAlchemyIntentRepository
 from src.repositories.users import SqlAlchemyUserRepository
+from tests.support.contacts import CONTACT, PHONE
 from tests.support.world import World
 
 Send = Callable[[], httpx2.Response]
@@ -61,14 +62,14 @@ def manager_signup(world: World) -> Send:
     def send() -> httpx2.Response:
         ana.cookies.clear()
         ana.cookies.set("pending_signup", pending)
-        return ana.post("/api/profiles/manager")
+        return ana.post("/api/profiles/manager", json={"phone": PHONE})
 
     return send
 
 
 def registration(world: World) -> Send:
     ana = world.manager("Ana")
-    return lambda: ana.post("/api/institutions", json={"cnpj": "60979457000111"})
+    return lambda: ana.post("/api/institutions", json={"cnpj": "60979457000111", **CONTACT})
 
 
 def interest(world: World) -> Send:

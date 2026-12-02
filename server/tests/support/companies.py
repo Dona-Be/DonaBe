@@ -2,6 +2,7 @@ from typing import Any, NamedTuple
 
 import httpx2
 
+from tests.support.contacts import CONTACT
 from tests.support.external import Answer
 
 AACD_NAME = "ASSOCIACAO DE ASSISTENCIA A CRIANCA DEFICIENTE"
@@ -69,8 +70,8 @@ AACD_PREVIEW = {
         "NÃO - Atividade principal: 8630501 - Atividade médica ambulatorial",
     ],
 }
-BLANK = ["description", "phone", "contact_email", "website", "instagram", "facebook"]
-AACD_REGISTERED = {**AACD_PREVIEW, "causes": [], **dict.fromkeys(BLANK)}
+BLANK = ["description", "website", "instagram", "facebook", "twitter"]
+AACD_REGISTERED = {**AACD_PREVIEW, "causes": [], **dict.fromkeys(BLANK), **CONTACT}
 HOSPITAL = (8610101, "Atividades de atendimento hospitalar, exceto pronto-socorro")
 ASSISTANCE = (8800600, "Serviços de assistência social sem alojamento")
 NOT_FOUND = {"code": 404, "message": "tax id not registered at revenue service"}

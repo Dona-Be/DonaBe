@@ -4,6 +4,7 @@ from types import SimpleNamespace as Story
 import pytest
 from fastapi.testclient import TestClient as Client
 
+from tests.support.contacts import registration
 from tests.support.world import World, signup
 
 DONOR, ME, INSTITUTIONS = "/api/profiles/donor", "/api/profiles/me", "/api/institutions"
@@ -52,7 +53,7 @@ def test_profile_edits_count_even_without_a_lookup(world: World, story: Story) -
 
 def test_registrations_count_on_both_limits(world: World, ana: Client) -> None:
     with world.apis.counting() as asked:
-        refused = [ana.post(INSTITUTIONS, json={"cnpj": "1"}) for _ in range(20)]
+        refused = [ana.post(INSTITUTIONS, json=registration("1")) for _ in range(20)]
         lookup = ana.get(f"{INSTITUTIONS}/lookup", params={"cnpj": "1"})
         edit = ana.patch(f"{INSTITUTIONS}/1", json={})
     answers = [[response.status_code, response.json()] for response in [*refused, lookup, edit]]
